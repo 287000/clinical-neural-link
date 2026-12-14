@@ -158,22 +158,29 @@ window.activeQuizSession = {
 // 4. Temporary placeholder for the Dashboard
 
 async function selectProgram(programKey) {
+    // 🛡️ PHASE 1 DIAGNOSTIC HANDSHAKE
+    alert("🟢 TOUCH REGISTERED: " + programKey);
+
     console.log("Program chosen:", programKey);
 
     // ==========================================
     // 🛡️ PROGRAM ACADEMIC BOUNDARY GUARD RAIL
     // ==========================================
-    const userRole = window.currentUserSession ? window.currentUserSession.role : 'STUDENT';
+    const userRole = window.currentUserSession ? String(window.currentUserSession.role || '').toUpperCase() : 'STUDENT';
     
     if (userRole !== 'ADMIN' && userRole !== 'SUPER_ADMIN') {
-        const userProgram = window.currentUserSession ? window.currentUserSession.program : '';
+        const userProgram = String(window.currentUserSession?.program || '').toLowerCase().trim();
+        const targetProgram = String(programKey || '').toLowerCase().trim();
         
-        // Match incoming profile strings cleanly (e.g., 'biomedical' === 'biomedical')
-        if (userProgram.toLowerCase().trim() !== programKey.toLowerCase().trim()) {
+        // Flexible validation: allows match if either string contains the other or they match directly
+        const isProgramMatched = userProgram === targetProgram || 
+                                 (userProgram && targetProgram && (userProgram.includes(targetProgram) || targetProgram.includes(userProgram)));
+
+        if (userProgram && !isProgramMatched) {
             if (typeof window.showToast === 'function') {
                 window.showToast(
                     "Access Denied", 
-                    `Your academic profile is locked to the ${programKey.toUpperCase()} registry portal.`, 
+                    `Your academic profile is locked to your assigned registry portal.`, 
                     "error"
                 );
             } else {
@@ -185,14 +192,12 @@ async function selectProgram(programKey) {
         // ==========================================
         // 💳 PAYMENT GATEWAY SECURITY SHIELD (PART 1)
         // ==========================================
-        const paymentStatus = window.currentUserSession ? window.currentUserSession.payment_status : 'UNPAID';
+        const paymentStatus = String(window.currentUserSession?.payment_status || 'UNPAID').toUpperCase();
 
         if (paymentStatus !== 'PAID') {
-            // 🌟 DYNAMICALLY RESOLVE MAINTENANCE FEE FROM SYSTEM SETTINGS
-            let maintenanceFee = "65.00"; // Fallback default matching system_settings table
+            let maintenanceFee = "65.00"; 
 
             try {
-                // Read from memory cache if available, otherwise query system_settings engine
                 if (window.systemSettings && window.systemSettings.registry_maintenance_fee) {
                     maintenanceFee = window.systemSettings.registry_maintenance_fee;
                 } else if (window.supabase) {
@@ -210,7 +215,6 @@ async function selectProgram(programKey) {
                 console.warn("⚠️ Could not fetch dynamic maintenance fee setting, using default:", err);
             }
 
-            // Format clean output display (e.g., 65.00 -> K65.00, 30 -> K30)
             const formattedFee = `K${parseFloat(maintenanceFee) || maintenanceFee}`;
 
             if (typeof window.showToast === 'function') {
@@ -221,26 +225,23 @@ async function selectProgram(programKey) {
                 );
             }
             
-            // 🚀 Trigger the simulated checkout flow/modal
             if (typeof window.openPaymentModal === 'function') {
                 window.openPaymentModal();
             } else {
                 alert(`Access Restricted: Please complete your ${formattedFee} program maintenance fee configuration.`);
             }
-            return; // Hard stop! Prevents the layout grid from injecting below.
+            return; 
         }
     }
 
-    currentSelection.program = programKey;
-    currentSelection.year = null;    // Reset children states on parent shift
-    currentSelection.course = null;  // Reset children states on parent shift
+    if (typeof currentSelection !== 'undefined') {
+        currentSelection.program = programKey;
+        currentSelection.year = null;    
+        currentSelection.course = null;   
+    }
 
-    // 🎯 THE TRACE CLEANER: Instantly delete the stale course from browser storage!
     localStorage.removeItem('active_course');
 
-    const contentArea = document.getElementById('dashboard-content');
-    if (!contentArea) return;
-    
     // 2. Unlocked Program Name Mappings for Display Titles (Synchronized Keys)
     const programNames = {
         'mbchb': 'MBCHB, BDS and CM',
@@ -252,59 +253,80 @@ async function selectProgram(programKey) {
     // 3. Unlocked Academic Year Mappings (Synchronized Keys)
     const programYears = {
         'mbchb': [ 2, 3 ], 
-        'biomedical': [ 2, 3, 4, 5 ],   
+        'biomedical': [ 2, 3, 4, 5 ],    
         'public_health': [ 2, 3, 4, 5 ], 
         'environmental': [ 2, 3, 4, 5 ]  
     };
 
-    const years = programYears[programKey] || [];
+    const years = programYears[programKey] || [ 2, 3, 4, 5 ];
     const displayName = programNames[programKey] || programKey;
 
-    // 4. Inject the dynamic grid layout with mobile navigation control into the viewport
-    contentArea.innerHTML = `
-        <div class="w-full h-full max-w-5xl mx-auto flex flex-col animate-in fade-in duration-300 pt-2 sm:pt-4">
-            
-            <!-- BACK NAVIGATION HEADER BAR -->
-            <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-800/60">
-                <button onclick="window.showDashboard()" 
-                    class="bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center space-x-2 cursor-pointer shadow-md">
-                    <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-blue-400"></i>
-                    <span>Return to Terminal</span>
+    // ==========================================
+    // 📱 MOBILE VS 🖥️ DESKTOP VIEW RENDERER
+    // ==========================================
+    const isMobile = window.innerWidth < 768;
+
+    if (isMobile) {
+        const mobileContainer = document.getElementById('mobile-drilldown-container');
+        if (!mobileContainer) return;
+
+        mobileContainer.innerHTML = `
+            <div class="space-y-3 animate-in fade-in duration-200">
+                <button onclick="window.showDashboard()" class="flex items-center space-x-1.5 text-blue-400 hover:text-blue-300 text-[10px] font-black uppercase tracking-wider mb-2 bg-blue-500/10 border border-blue-500/20 px-3 py-1.5 rounded-lg w-fit cursor-pointer">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    <span>Back to Programs</span>
                 </button>
 
-                <div class="hidden sm:flex items-center space-x-2 text-[10px] font-mono text-slate-500 uppercase tracking-widest">
-                    <span>Node Matrix</span>
-                    <i data-lucide="chevron-right" class="w-3 h-3 text-slate-600"></i>
-                    <span class="text-blue-400 font-bold">${displayName}</span>
+                <div class="border-b border-slate-800/60 pb-3">
+                    <h2 class="text-xs font-black text-white uppercase tracking-wider">${displayName}</h2>
+                    <p class="text-[9px] text-blue-400 font-bold uppercase tracking-widest mt-0.5">Select Academic Year</p>
+                </div>
+
+                <div class="flex flex-col space-y-2.5">
+                    ${years.map(year => `
+                        <button onclick="selectYear(${year})" 
+                            class="w-full text-left bg-slate-800/30 active:bg-blue-600/20 text-slate-200 border border-slate-800 p-3.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-between cursor-pointer">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-7 h-7 bg-slate-800 rounded-lg flex items-center justify-center text-blue-400 border border-slate-700/40">
+                                    <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+                                </div>
+                                <span>Year 0${year}</span>
+                            </div>
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
+                        </button>
+                    `).join('')}
                 </div>
             </div>
+        `;
+    } else {
+        const contentArea = document.getElementById('dashboard-content');
+        if (!contentArea) return;
 
-            <!-- PROGRAM SECTION TITLE -->
-           <div class="mb-6 sm:mb-8">
-    <h2 class="text-base sm:text-xl font-black text-white uppercase tracking-wider">${displayName}</h2>
-    <p class="text-[9px] sm:text-[10px] text-blue-400 font-bold uppercase tracking-widest mt-1">Select Academic Year Portfolio</p>
-</div>
-            <!-- ACADEMIC YEARS GRID -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-5">
-                ${years.map(year => `
-                    <button onclick="selectYear(${year})" 
-                        class="bg-[#070e1e] hover:bg-blue-600/10 border border-slate-800 hover:border-blue-500/40 rounded-2xl p-5 sm:p-8 text-center transition-all duration-300 group flex flex-col items-center justify-center space-y-3 sm:space-y-4 shadow-lg cursor-pointer">
-                        
-                        <div class="w-10 h-10 sm:w-12 sm:h-12 bg-slate-900/80 rounded-xl flex items-center justify-center text-slate-400 group-hover:text-blue-400 border border-slate-800 group-hover:border-blue-500/30 transition-all duration-300">
-                            <i data-lucide="layers" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-                        </div>
-                        
-                        <div class="flex flex-col space-y-1">
-                            <span class="text-xs sm:text-sm font-black text-white tracking-wide uppercase">Year 0${year}</span>
-                            <span class="text-[8px] sm:text-[9px] text-slate-500 font-black uppercase tracking-wider">Academic Level</span>
-                        </div>
-                    </button>
-                `).join('')}
+        contentArea.innerHTML = `
+            <div class="w-full h-full max-w-5xl mx-auto flex flex-col animate-in fade-in duration-300 pt-6">
+                <div class="mb-8 border-b border-slate-800/40 pb-4">
+                    <h2 class="text-xl font-black text-white uppercase tracking-wider">${displayName}</h2>
+                    <p class="text-[10px] text-blue-500 font-bold uppercase tracking-widest mt-1">Select Academic Year Portfolio</p>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                    ${years.map(year => `
+                        <button onclick="selectYear(${year})" 
+                            class="bg-slate-900/30 hover:bg-blue-600/10 border border-slate-800/80 hover:border-blue-500/30 rounded-2xl p-8 text-center transition-all duration-300 group flex flex-col items-center justify-center space-y-4 shadow-lg cursor-pointer">
+                            <div class="w-12 h-12 bg-slate-800/80 rounded-xl flex items-center justify-center text-slate-400 group-hover:text-blue-400 border border-slate-700/30 group-hover:border-blue-500/20 transition-all duration-300">
+                                <i data-lucide="layers" class="w-5 h-5"></i>
+                            </div>
+                            <div class="flex flex-col space-y-1">
+                                <span class="text-sm font-black text-white tracking-wide uppercase">Year 0${year}</span>
+                                <span class="text-[9px] text-slate-500 font-black uppercase tracking-wider">Academic Level</span>
+                            </div>
+                        </button>
+                    `).join('')}
+                </div>
             </div>
-        </div>
-    `;
+        `;
+    }
 
-    // 5. Instantly compile Lucide icons for the newly injected cards and header
     if (window.lucide) lucide.createIcons();
 }
 function selectYear(yearNumber) {
@@ -336,9 +358,6 @@ function selectYear(yearNumber) {
     currentSelection.year = yearNumber;
     currentSelection.course = null; 
 
-    const contentArea = document.getElementById('dashboard-content');
-    if (!contentArea) return;
-
     // THE COURSE DATABASE: Synchronized keys matching active session names perfectly
     const courseDatabase = {
         // MBCHB Tracks
@@ -364,94 +383,131 @@ function selectYear(yearNumber) {
         'environmental_5': ['Environmental Economics, Management, Laws and Policies', 'Medical Parasitology', 'Occupational Health and Risk Analysis', 'Food Processing and Inspection', 'Basic Pharmacology and Toxicology', 'Environmental Health', 'Introduction to Public Health']
     };
 
-    // Create the unique finder key based on current system state (e.g., "biomedical_2")
     const searchKey = `${currentSelection.program}_${yearNumber}`;
-    
-    // Fetch courses, or default to an empty list if we haven't added data for that year yet
     const activeCourses = courseDatabase[searchKey] || [];
     const displayYear = `Year 0${yearNumber}`;
 
-    // If no courses are found for this specific year yet
-    if (activeCourses.length === 0) {
-        contentArea.innerHTML = `
-            <div class="w-full h-full max-w-5xl mx-auto flex flex-col animate-in fade-in duration-300 pt-2 sm:pt-4">
-                
-                <!-- BACK NAVIGATION HEADER BAR -->
-                <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-800/60">
-                    <button onclick="selectProgram('${currentSelection.program}')" 
-                        class="bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center space-x-2 cursor-pointer shadow-md">
-                        <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-blue-400"></i>
-                        <span>Back to Program Years</span>
-                    </button>
+    // ==========================================
+    // 📱 MOBILE VS 🖥️ DESKTOP VIEW RENDERER
+    // ==========================================
+    const isMobile = window.innerWidth < 768;
 
-                    <div class="hidden sm:flex items-center space-x-2 text-[10px] font-mono text-slate-500 uppercase tracking-widest">
-                        <span>${currentSelection.program}</span>
-                        <i data-lucide="chevron-right" class="w-3 h-3 text-slate-600"></i>
-                        <span class="text-blue-400 font-bold">${displayYear}</span>
+    if (isMobile) {
+        const mobileContainer = document.getElementById('mobile-drilldown-container');
+        if (!mobileContainer) return;
+
+        if (activeCourses.length === 0) {
+            mobileContainer.innerHTML = `
+                <div class="space-y-3 animate-in fade-in duration-200">
+                    <button onclick="selectProgram('${currentSelection.program}')" class="flex items-center space-x-1.5 text-blue-400 hover:text-blue-300 text-[10px] font-black uppercase tracking-wider mb-2 bg-blue-500/10 border border-blue-500/20 px-3 py-1.5 rounded-lg w-fit">
+                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                        <span>Back to Years</span>
+                    </button>
+                    <div class="p-8 text-center border border-dashed border-slate-800 rounded-xl bg-slate-900/20">
+                        <i data-lucide="folder-open" class="w-6 h-6 text-slate-700 mx-auto mb-2"></i>
+                        <p class="text-slate-500 text-[10px] font-black uppercase tracking-widest">Curriculum Empty</p>
+                        <p class="text-slate-600 text-[11px] mt-1">No modules mapped to this terminal.</p>
                     </div>
                 </div>
+            `;
+            if (window.lucide) lucide.createIcons();
+            return;
+        }
 
-                <div class="flex-1 flex flex-col items-center justify-center p-8 sm:p-12 border border-dashed border-slate-800 rounded-2xl bg-slate-900/10">
-                    <i data-lucide="folder-open" class="w-8 h-8 text-slate-700 mb-3"></i>
-                    <p class="text-slate-500 text-[10px] font-black uppercase tracking-[0.2em]">Curriculum Database Empty</p>
-                    <p class="text-slate-600 text-xs mt-1 text-center">No modules are currently mapped to this specific academic terminal.</p>
+        mobileContainer.innerHTML = `
+            <div class="space-y-3 animate-in fade-in duration-200">
+                <button onclick="selectProgram('${currentSelection.program}')" class="flex items-center space-x-1.5 text-blue-400 hover:text-blue-300 text-[10px] font-black uppercase tracking-wider mb-2 bg-blue-500/10 border border-blue-500/20 px-3 py-1.5 rounded-lg w-fit">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    <span>Back to Years</span>
+                </button>
+
+                <div class="border-b border-slate-800/60 pb-3">
+                    <h2 class="text-xs font-black text-white uppercase tracking-wider">${displayYear} Modules</h2>
+                    <p class="text-[9px] text-blue-400 font-bold uppercase tracking-widest mt-0.5">Select Module to Open File Bank</p>
+                </div>
+
+                <div class="flex flex-col space-y-2.5">
+                    ${activeCourses.map((courseName, index) => {
+                        const moduleCode = `${courseName.substring(0, 3).toUpperCase()}-0${index + 1}`;
+                        return `
+                            <button onclick="selectCourse('${courseName}', '${currentSelection.program}', ${yearNumber})" 
+                                class="w-full text-left bg-slate-800/30 active:bg-blue-600/20 text-slate-200 border border-slate-800 p-3.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-between">
+                                <div class="flex items-center space-x-3 overflow-hidden">
+                                    <div class="w-7 h-7 bg-slate-800 rounded-lg flex items-center justify-center text-blue-400 border border-slate-700/40 shrink-0">
+                                        <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                                    </div>
+                                    <div class="truncate">
+                                        <p class="truncate text-white">${courseName}</p>
+                                        <p class="text-[8px] text-slate-500 font-black">${moduleCode}</p>
+                                    </div>
+                                </div>
+                                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500 shrink-0"></i>
+                            </button>
+                        `;
+                    }).join('')}
                 </div>
             </div>
         `;
-        if (window.lucide) lucide.createIcons();
-        return;
-    }
+    } else {
+        const contentArea = document.getElementById('dashboard-content');
+        if (!contentArea) return;
 
-    // Render the completely customized curriculum course block
-    contentArea.innerHTML = `
-        <div class="w-full h-full max-w-5xl mx-auto flex flex-col animate-in fade-in duration-300 pt-2 sm:pt-4">
-            
-            <!-- BACK NAVIGATION HEADER BAR -->
-            <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-800/60">
-                <button onclick="selectProgram('${currentSelection.program}')" 
-                    class="bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center space-x-2 cursor-pointer shadow-md">
-                    <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-blue-400"></i>
-                    <span>Back to Program Years</span>
-                </button>
+        if (activeCourses.length === 0) {
+            contentArea.innerHTML = `
+                <div class="w-full h-full max-w-5xl mx-auto flex flex-col animate-in fade-in duration-300 pt-6">
+                    <div class="mb-8 flex items-center justify-between border-b border-slate-800/40 pb-4">
+                        <h2 class="text-xl font-black text-white uppercase tracking-wider">${displayYear} Modules</h2>
+                        <button onclick="selectProgram('${currentSelection.program}')" class="bg-slate-900/40 hover:bg-slate-800 text-slate-400 border border-slate-800/80 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-colors cursor-pointer">← Back to Years</button>
+                    </div>
+                    <div class="flex-1 flex flex-col items-center justify-center p-12 border border-dashed border-slate-800 rounded-2xl bg-slate-900/10">
+                        <i data-lucide="folder-open" class="w-8 h-8 text-slate-700 mb-3"></i>
+                        <p class="text-slate-500 text-[10px] font-black uppercase tracking-[0.2em]">Curriculum Database Empty</p>
+                        <p class="text-slate-600 text-xs mt-1 text-center">No modules are currently mapped to this specific academic terminal.</p>
+                    </div>
+                </div>
+            `;
+            if (window.lucide) lucide.createIcons();
+            return;
+        }
 
-                <div class="hidden sm:flex items-center space-x-2 text-[10px] font-mono text-slate-500 uppercase tracking-widest">
-                    <span>${currentSelection.program}</span>
-                    <i data-lucide="chevron-right" class="w-3 h-3 text-slate-600"></i>
-                    <span class="text-blue-400 font-bold">${displayYear}</span>
+        contentArea.innerHTML = `
+            <div class="w-full h-full max-w-5xl mx-auto flex flex-col animate-in fade-in duration-300 pt-6">
+                <div class="mb-8 border-b border-slate-800/40 pb-4 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-black text-white uppercase tracking-wider">${displayYear} — Curriculum Modules</h2>
+                        <p class="text-[10px] text-blue-500 font-bold uppercase tracking-widest mt-1">Select standard module to launch active file banks</p>
+                    </div>
+                    <button onclick="selectProgram('${currentSelection.program}')" 
+                        class="bg-slate-900/40 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800/80 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-colors flex items-center space-x-2 cursor-pointer">
+                        <span>← Back to Years</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    ${activeCourses.map((courseName, index) => {
+                        const moduleCode = `${courseName.substring(0, 3).toUpperCase()}-0${index + 1}`;
+                        return `
+                            <button onclick="selectCourse('${courseName}', '${currentSelection.program}', ${yearNumber})" 
+                                class="bg-slate-900/30 hover:bg-blue-600/10 border border-slate-800/80 hover:border-blue-500/30 rounded-2xl p-5 text-left transition-all duration-300 flex items-center justify-between group shadow-lg cursor-pointer">
+                                <div class="flex items-center space-x-4">
+                                    <div class="w-11 h-11 bg-slate-800/80 rounded-xl flex items-center justify-center text-slate-400 group-hover:text-blue-400 border border-slate-700/30 group-hover:border-blue-500/20 transition-all duration-300">
+                                        <i data-lucide="book-open" class="w-5 h-5"></i>
+                                    </div>
+                                    <div>
+                                        <div class="flex items-center space-x-2">
+                                            <h4 class="text-sm font-black text-white uppercase tracking-wide">${courseName}</h4>
+                                        </div>
+                                        <p class="text-[9px] text-slate-500 uppercase tracking-wider mt-0.5">Module ID: ${moduleCode}</p>
+                                    </div>
+                                </div>
+                                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-600 group-hover:text-blue-400 translate-x-0 group-hover:translate-x-1 transition-all"></i>
+                            </button>
+                        `;
+                    }).join('')}
                 </div>
             </div>
-
-            <!-- SECTION HEADER -->
-           <div class="mb-6 sm:mb-8">
-    <h2 class="text-base sm:text-xl font-black text-white uppercase tracking-wider">${displayYear} — Curriculum Modules</h2>
-    <p class="text-[9px] sm:text-[10px] text-blue-400 font-bold uppercase tracking-widest mt-1">Select standard module to launch active file banks</p>
-</div>
-
-            <!-- MODULES GRID -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
-                ${activeCourses.map((courseName, index) => {
-                    const moduleCode = `${courseName.substring(0, 3).toUpperCase()}-0${index + 1}`;
-                    return `
-                        <button onclick="selectCourse('${courseName}', '${currentSelection.program}', ${yearNumber})" 
-                            class="bg-[#070e1e] hover:bg-blue-600/10 border border-slate-800 hover:border-blue-500/40 rounded-2xl p-4 sm:p-5 text-left transition-all duration-300 flex items-center justify-between group shadow-lg cursor-pointer">
-                            
-                            <div class="flex items-center space-x-3.5 sm:space-x-4 min-w-0 pr-2">
-                                <div class="w-10 h-10 sm:w-11 sm:h-11 shrink-0 bg-slate-900/80 rounded-xl flex items-center justify-center text-slate-400 group-hover:text-blue-400 border border-slate-800 group-hover:border-blue-500/30 transition-all duration-300">
-                                    <i data-lucide="book-open" class="w-4 h-4 sm:w-5 sm:h-5"></i>
-                                </div>
-                                <div class="min-w-0">
-                                    <h4 class="text-xs sm:text-sm font-black text-white uppercase tracking-wide truncate">${courseName}</h4>
-                                    <p class="text-[8px] sm:text-[9px] text-slate-500 font-mono uppercase tracking-wider mt-0.5">Module ID: ${moduleCode}</p>
-                                </div>
-                            </div>
-                            
-                            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-600 group-hover:text-blue-400 translate-x-0 group-hover:translate-x-1 transition-all shrink-0"></i>
-                        </button>
-                    `;
-                }).join('')}
-            </div>
-        </div>
-    `;
+        `;
+    }
 
     if (window.lucide) lucide.createIcons();
 }
@@ -508,8 +564,6 @@ window.resolveCurrentDatabaseKey = function() {
     return `${computedPrefix}_${fallbackYear}`;
 };
 
-// Temporary placeholder function for Step 4 so the program doesn't throw errors on course clicks
-// Function for Step 4: Course Selection Hub
 function selectCourse(courseName, explicitProgramKey = null, explicitYearNumber = null) {
     console.log("Course Selected:", courseName);
     
@@ -538,98 +592,129 @@ function selectCourse(courseName, explicitProgramKey = null, explicitYearNumber 
     window.currentSelection.viewMode = null; 
     window.currentSelection.term = null;
 
-    const contentArea = document.getElementById('dashboard-content');
-    if (!contentArea) return;
+    const activeYearVal = (window.currentSelection && window.currentSelection.year) || (typeof currentSelection !== 'undefined' && currentSelection.year) || localStorage.getItem('active_year') || 2;
 
-    // Resolve year fallback for backwards navigation
-    const targetYear = (window.currentSelection && window.currentSelection.year) || 
-                       (typeof currentSelection !== 'undefined' && currentSelection.year) || 
-                       localStorage.getItem('active_year') || 2;
+    // ==========================================
+    // 📱 MOBILE VS 🖥️ DESKTOP VIEW RENDERER
+    // ==========================================
+    const isMobile = window.innerWidth < 768;
 
-    const targetProgram = (window.currentSelection && window.currentSelection.program) || 
-                          localStorage.getItem('active_program') || 'Academic';
+    if (isMobile) {
+        const mobileContainer = document.getElementById('mobile-drilldown-container');
+        if (!mobileContainer) return;
 
-    // 1. Draw the Course Hub Layout workspace container
-    contentArea.innerHTML = `
-        <div class="w-full h-full max-w-5xl mx-auto flex flex-col animate-in fade-in duration-300 pt-2 sm:pt-4">
-            
-            <!-- BACK NAVIGATION HEADER BAR -->
-            <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-800/60">
-                <button onclick="selectYear(${targetYear})" 
-                    class="bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center space-x-2 cursor-pointer shadow-md">
-                    <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-blue-400"></i>
-                    <span>Return to Modules</span>
+        mobileContainer.innerHTML = `
+            <div class="space-y-3 animate-in fade-in duration-200">
+                <button onclick="selectYear(${activeYearVal})" class="flex items-center space-x-1.5 text-blue-400 hover:text-blue-300 text-[10px] font-black uppercase tracking-wider mb-2 bg-blue-500/10 border border-blue-500/20 px-3 py-1.5 rounded-lg w-fit">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    <span>Back to Modules</span>
                 </button>
 
-                <div class="hidden sm:flex items-center space-x-2 text-[10px] font-mono text-slate-500 uppercase tracking-widest">
-                    <span>${targetProgram}</span>
-                    <i data-lucide="chevron-right" class="w-3 h-3 text-slate-600"></i>
-                    <span>Year 0${targetYear}</span>
-                    <i data-lucide="chevron-right" class="w-3 h-3 text-slate-600"></i>
-                    <span class="text-blue-400 font-bold truncate max-w-[150px]">${courseName}</span>
+                <div class="border-b border-slate-800/60 pb-3">
+                    <h2 class="text-xs font-black text-white uppercase tracking-wider">${courseName} Hub</h2>
+                    <p class="text-[9px] text-blue-400 font-bold uppercase tracking-widest mt-0.5">Select Matrix or Assessment</p>
+                </div>
+
+                <div class="flex flex-col space-y-3">
+                    <button onclick="selectViewMode('notes')" 
+                        class="w-full text-left bg-slate-800/30 active:bg-blue-600/20 text-slate-200 border border-slate-800 p-4 rounded-xl transition-all flex flex-col space-y-2">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-8 h-8 bg-blue-500/10 rounded-lg flex items-center justify-center text-blue-400 border border-blue-500/20 shrink-0">
+                                <i data-lucide="book-open-check" class="w-4 h-4"></i>
+                            </div>
+                            <span class="text-xs font-black text-white uppercase tracking-wide">Course Topic Notes</span>
+                        </div>
+                        <p class="text-[10px] text-slate-400 normal-case leading-relaxed">Review condensed high-yield summary notes organized into portfolios.</p>
+                    </button>
+
+                    <button onclick="selectViewMode('assessments')" 
+                        class="w-full text-left bg-slate-800/30 active:bg-amber-600/20 text-slate-200 border border-slate-800 p-4 rounded-xl transition-all flex flex-col space-y-2">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-8 h-8 bg-amber-500/10 rounded-lg flex items-center justify-center text-amber-500 border border-amber-500/20 shrink-0">
+                                <i data-lucide="activity" class="w-4 h-4"></i>
+                            </div>
+                            <span class="text-xs font-black text-white uppercase tracking-wide">Interactive Assessments</span>
+                        </div>
+                        <p class="text-[10px] text-slate-400 normal-case leading-relaxed">Launch custom question banks to evaluate domain expertise.</p>
+                    </button>
                 </div>
             </div>
+        `;
+    } else {
+        const contentArea = document.getElementById('dashboard-content');
+        if (!contentArea) return;
 
-            <!-- COURSE SECTION HEADER -->
-           <div class="mb-6 sm:mb-8">
-    <h2 class="text-base sm:text-xl font-black text-white uppercase tracking-wider">${courseName} Hub</h2>
-    <p class="text-[9px] sm:text-[10px] text-blue-400 font-bold uppercase tracking-widest mt-1">Select preparation matrix or execute performance assessment</p>
-</div>
-
-            <!-- VIEW MODE SELECTION GRID -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 pt-2">
-                
-                <!-- NOTES SELECTION BUTTON -->
-                <button onclick="selectViewMode('notes')" 
-                    class="bg-[#070e1e] hover:bg-blue-600/[0.04] border border-slate-800 hover:border-blue-500/40 rounded-2xl p-6 sm:p-8 text-left transition-all duration-300 group flex flex-col justify-between space-y-8 sm:space-y-12 shadow-lg min-h-[12rem] sm:min-h-[14rem] cursor-pointer">
-                    <div class="w-10 h-10 sm:w-12 sm:h-12 bg-blue-500/10 rounded-xl flex items-center justify-center text-blue-400 border border-blue-500/20 transition-all duration-300 group-hover:scale-105 shrink-0">
-                        <i data-lucide="book-open-check" class="w-5 h-5 sm:w-6 sm:h-6"></i>
-                    </div>
+        contentArea.innerHTML = `
+            <div class="w-full h-full max-w-5xl mx-auto flex flex-col animate-in fade-in duration-300 pt-6">
+                <div class="mb-8 border-b border-slate-800/40 pb-4 flex items-center justify-between">
                     <div>
-                        <h3 class="text-base sm:text-lg font-black text-white uppercase tracking-wide group-hover:text-blue-400 transition-colors">Course Topic Notes</h3>
-                        <p class="text-slate-400 text-[11px] sm:text-xs tracking-wider mt-1.5 leading-relaxed">Review condensed high-yield summary notes organized into portfolios before testing.</p>
+                        <h2 class="text-xl font-black text-white uppercase tracking-wider">${courseName} Hub</h2>
+                        <p class="text-[10px] text-blue-500 font-bold uppercase tracking-widest mt-1">Select preparation matrix or execute performance assessment</p>
                     </div>
-                </button>
+                    <button onclick="selectYear(${activeYearVal})" 
+                        class="bg-slate-900/40 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800/80 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-colors flex items-center space-x-2 cursor-pointer">
+                        <span>← Back to Modules</span>
+                    </button>
+                </div>
 
-                <!-- ASSESSMENTS SELECTION BUTTON -->
-                <button onclick="selectViewMode('assessments')" 
-                    class="bg-[#070e1e] hover:bg-amber-600/[0.04] border border-slate-800 hover:border-amber-500/40 rounded-2xl p-6 sm:p-8 text-left transition-all duration-300 group flex flex-col justify-between space-y-8 sm:space-y-12 shadow-lg min-h-[12rem] sm:min-h-[14rem] cursor-pointer">
-                    <div class="w-10 h-10 sm:w-12 sm:h-12 bg-amber-500/10 rounded-xl flex items-center justify-center text-amber-500 border border-amber-500/20 transition-all duration-300 group-hover:scale-105 shrink-0">
-                        <i data-lucide="activity" class="w-5 h-5 sm:w-6 sm:h-6"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-base sm:text-lg font-black text-white uppercase tracking-wide group-hover:text-amber-400 transition-colors">Interactive Assessments</h3>
-                        <p class="text-slate-400 text-[11px] sm:text-xs tracking-wider mt-1.5 leading-relaxed">Launch clinical library data files to run custom question banks and evaluate domain expertise.</p>
-                    </div>
-                </button>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
+                    <button onclick="selectViewMode('notes')" 
+                        class="bg-slate-900/20 hover:bg-blue-600/[0.04] border border-slate-800/80 hover:border-blue-500/30 rounded-2xl p-8 text-left transition-all duration-300 group flex flex-col justify-between space-y-12 shadow-lg h-64 cursor-pointer">
+                        <div class="w-12 h-12 bg-blue-500/10 rounded-xl flex items-center justify-center text-blue-400 border border-blue-500/20 transition-all duration-300 group-hover:scale-105">
+                            <i data-lucide="book-open-check" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-black text-white uppercase tracking-wide group-hover:text-blue-400 transition-colors">Course Topic Notes</h3>
+                            <p class="text-slate-500 text-[10px] uppercase tracking-wider mt-1 normal-case leading-relaxed">Review condensed high-yield summary notes organized into portfolios before testing.</p>
+                        </div>
+                    </button>
 
+                    <button onclick="selectViewMode('assessments')" 
+                        class="bg-slate-900/20 hover:bg-amber-600/[0.04] border border-slate-800/80 hover:border-amber-500/30 rounded-2xl p-8 text-left transition-all duration-300 group flex flex-col justify-between space-y-12 shadow-lg h-64 cursor-pointer">
+                        <div class="w-12 h-12 bg-amber-500/10 rounded-xl flex items-center justify-center text-amber-500 border border-amber-500/20 transition-all duration-300 group-hover:scale-105">
+                            <i data-lucide="activity" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-black text-white uppercase tracking-wide group-hover:text-amber-400 transition-colors">Interactive Assessments</h3>
+                            <p class="text-slate-500 text-[10px] uppercase tracking-wider mt-1 normal-case leading-relaxed">Launch clinical library data files to run custom question banks and evaluate domain expertise.</p>
+                        </div>
+                    </button>
+                </div>
             </div>
-        </div>
-    `;
+        `;
+    }
 
     if (window.lucide) lucide.createIcons();
 }
 function selectViewMode(mode) {
     currentSelection.viewMode = mode;
     
-    if (mode === 'assessments') {
-        renderAssessmentsView();
-    } else if (mode === 'notes') {
-        // We will build this layout engine in Step 4!
-        renderTermsView(); 
+    // ==========================================
+    // 📱 MOBILE VS 🖥️ DESKTOP VIEW ROUTING
+    // ==========================================
+    const isMobile = window.innerWidth < 768;
+
+    if (isMobile) {
+        // Mobile view routing can be handled inside the respective render functions 
+        // by targeting #mobile-drilldown-container, or managed here:
+        if (mode === 'assessments') {
+            if (typeof renderAssessmentsView === 'function') renderAssessmentsView();
+        } else if (mode === 'notes') {
+            if (typeof renderTermsView === 'function') renderTermsView();
+        }
+    } else {
+        if (mode === 'assessments') {
+            renderAssessmentsView();
+        } else if (mode === 'notes') {
+            renderTermsView(); 
+        }
     }
 }
 
-
 // 🎯 PASS CONTEXT DIRECTLY: Add courseName as an explicit second argument
 window.navigateToSlotWorkspace = function(slotId) {
-    const contentArea = document.getElementById('dashboard-content');
-    if (!contentArea) return;
-
-    // Resolve structural parameters cleanly
+    // Maintain tracking in memory quietly for structural filtering
     const activeCourse = (window.currentSelection && window.currentSelection.course) || localStorage.getItem('active_course') || 'Anatomy';
-    const finalProgram = (window.currentSelection?.program || localStorage.getItem('active_program') || 'mbchb').toUpperCase();
-    const finalYear = window.currentSelection?.year || localStorage.getItem('active_year') || '2';
 
     if (!window.currentSelection) window.currentSelection = {};
     
@@ -638,51 +723,62 @@ window.navigateToSlotWorkspace = function(slotId) {
     window.currentSelection.slotId = cleanSlotId;
     window.currentSelection.course = activeCourse.trim();
 
-    // 1. Render workspace layout
-    contentArea.innerHTML = `
-        <div class="w-full h-full max-w-5xl mx-auto flex flex-col animate-in fade-in duration-300 pt-2 sm:pt-4 px-2 sm:px-4">
-            
-            <!-- BACK NAVIGATION HEADER BAR -->
-            <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-800/60">
-                <button onclick="if(typeof renderAssessmentsView === 'function') { renderAssessmentsView(); } else if(typeof selectCourse === 'function') { selectCourse('${activeCourse}'); }" 
-                    class="bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 px-3.5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center space-x-2 cursor-pointer shadow-md">
-                    <i data-lucide="arrow-left" class="w-3.5 h-3.5 text-blue-400"></i>
-                    <span>Return to Assessment Slots</span>
+    // ==========================================
+    // 📱 MOBILE VS 🖥️ DESKTOP VIEW RENDERER
+    // ==========================================
+    const isMobile = window.innerWidth < 768;
+
+    if (isMobile) {
+        const mobileContainer = document.getElementById('mobile-drilldown-container');
+        if (!mobileContainer) return;
+
+        mobileContainer.innerHTML = `
+            <div class="space-y-3 animate-in fade-in duration-200">
+                <button onclick="if(typeof renderAssessmentsView === 'function') renderAssessmentsView();" 
+                    class="flex items-center space-x-1.5 text-purple-400 hover:text-purple-300 text-[10px] font-black uppercase tracking-wider mb-2 bg-purple-500/10 border border-purple-500/20 px-3 py-1.5 rounded-lg w-fit">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    <span>Back to Slots</span>
                 </button>
 
-                <div class="hidden sm:flex items-center space-x-2 text-[10px] font-mono text-slate-500 uppercase tracking-widest">
-                    <span>${finalProgram}</span>
-                    <i data-lucide="chevron-right" class="w-3 h-3 text-slate-600"></i>
-                    <span>Year 0${finalYear}</span>
-                    <i data-lucide="chevron-right" class="w-3 h-3 text-slate-600"></i>
-                    <span class="truncate max-w-[100px]">${activeCourse}</span>
-                    <i data-lucide="chevron-right" class="w-3 h-3 text-slate-600"></i>
-                    <span class="text-purple-400 font-bold">${cleanSlotId}</span>
+                <div class="border-b border-slate-800/60 pb-3">
+                    <h2 class="text-xs font-black text-white uppercase tracking-wider">${cleanSlotId} Bank</h2>
+                    <p class="text-[9px] text-purple-400 font-bold uppercase tracking-widest mt-0.5">Available Papers</p>
                 </div>
+
+                <div id="active-quiz-questions-portal" class="w-full space-y-2.5 mt-2"></div>
             </div>
+        `;
+    } else {
+        const contentArea = document.getElementById('dashboard-content');
+        if (!contentArea) return;
 
-            <!-- SECTION HEADER -->
-           <div class="mb-6 sm:mb-8">
-    <h2 class="text-base sm:text-xl font-black text-white uppercase tracking-wider">${cleanSlotId} Bank &mdash; Available Papers</h2>
-    <p class="text-[9px] sm:text-[10px] text-purple-400 font-bold uppercase tracking-widest mt-1">Review and execute published data records inside this repository</p>
-</div>
+        contentArea.innerHTML = `
+            <div class="w-full h-full max-w-5xl mx-auto flex flex-col animate-in fade-in duration-300 pt-6">
+                <div class="mb-8 border-b border-slate-800/40 pb-4 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-black text-white uppercase tracking-wider">${cleanSlotId} Bank — Available Papers</h2>
+                        <p class="text-[10px] text-purple-500 font-bold uppercase tracking-widest mt-1">Review and execute published data records inside this repository</p>
+                    </div>
+                    
+                    <button onclick="if(typeof renderAssessmentsView === 'function') renderAssessmentsView();" 
+                        class="bg-slate-900/40 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800/80 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-colors flex items-center space-x-2 cursor-pointer">
+                        <span>← Back to Slots</span>
+                    </button>
+                </div>
 
-            <!-- TARGET QUESTION BLUEPRINT PORTAL CONTAINER -->
-            <div id="active-quiz-questions-portal" class="w-full space-y-3 mt-2"></div>
-        </div>
-    `;
-
-    if (window.lucide) window.lucide.createIcons();
+                <div id="active-quiz-questions-portal" class="w-full space-y-3 mt-2"></div>
+            </div>
+        `;
+    }
 
     // 2. Trigger the blueprint compiler to draw the quiz cards
     if (typeof window.renderTargetQuizBlueprintCards === 'function') {
         window.renderTargetQuizBlueprintCards();
     }
+
+    if (window.lucide) lucide.createIcons();
 };
 window.renderTermsView = function() {
-    const contentArea = document.getElementById('dashboard-content');
-    if (!contentArea) return;
-
     // 1. Gather descriptive title parameters with reliable string state fallbacks
     const activeCourseName = ((window.currentSelection && window.currentSelection.course) || localStorage.getItem('active_course') || 'Course Module').trim();
     
@@ -691,39 +787,78 @@ window.renderTermsView = function() {
         window.renderActiveModulePortalView = window.renderTermsView;
     }
 
-    // 2. Inject structural elements using purple accents to isolate the PDF sub-modules
-    contentArea.innerHTML = `
-        <div class="w-full h-full max-w-5xl mx-auto flex flex-col animate-in fade-in duration-300 pt-6">
-            
-            <div class="mb-8 border-b border-slate-800/40 pb-4 flex items-center justify-between">
-                <div>
-                    <h2 class="text-xl font-black text-white uppercase tracking-wider">${activeCourseName.toUpperCase()} — Summary Portfolios</h2>
-                    <p class="text-[10px] text-purple-500 font-bold uppercase tracking-widest mt-1">Select academic term to unlock high-yield topics index</p>
-                </div>
-                <button onclick="selectCourse('${activeCourseName.replace(/'/g, "\\'")}')" 
-                    class="bg-slate-900/40 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800/80 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-colors flex items-center space-x-2 cursor-pointer">
-                    <span>← Back to Hub</span>
-                </button>
-            </div>
+    // ==========================================
+    // 📱 MOBILE VS 🖥️ DESKTOP VIEW RENDERER
+    // ==========================================
+    const isMobile = window.innerWidth < 768;
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                ${[1, 2, 3].map(termNum => `
-                    <button onclick="window.selectTermPortfolio(${termNum})" 
-                        class="bg-slate-900/30 hover:bg-purple-600/[0.03] border border-slate-800/80 hover:border-purple-500/20 hover:shadow-purple-950/10 rounded-2xl p-6 text-center transition-all duration-300 group flex flex-col items-center justify-center space-y-4 shadow-lg cursor-pointer">
-                        
-                        <div class="w-12 h-12 bg-purple-500/10 rounded-xl flex items-center justify-center text-purple-400 group-hover:bg-purple-600 group-hover:text-slate-950 border border-purple-500/20 transition-all duration-300 shadow-inner">
-                            <i data-lucide="archive" class="w-5 h-5 transition-transform group-hover:scale-110"></i>
-                        </div>
-                        
-                        <div class="flex flex-col space-y-1">
-                            <span class="text-sm font-black text-white tracking-wide uppercase">Academic Term 0${termNum}</span>
-                            <span class="text-[9px] text-slate-500 font-black uppercase tracking-wider">Summary Handouts Index</span>
-                        </div>
-                    </button>
-                `).join('')}
+    if (isMobile) {
+        const mobileContainer = document.getElementById('mobile-drilldown-container');
+        if (!mobileContainer) return;
+
+        mobileContainer.innerHTML = `
+            <div class="space-y-3 animate-in fade-in duration-200">
+                <button onclick="selectCourse('${activeCourseName.replace(/'/g, "\\'")}')" 
+                    class="flex items-center space-x-1.5 text-purple-400 hover:text-purple-300 text-[10px] font-black uppercase tracking-wider mb-2 bg-purple-500/10 border border-purple-500/20 px-3 py-1.5 rounded-lg w-fit">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    <span>Back to Hub</span>
+                </button>
+
+                <div class="border-b border-slate-800/60 pb-3">
+                    <h2 class="text-xs font-black text-white uppercase tracking-wider">${activeCourseName.toUpperCase()}</h2>
+                    <p class="text-[9px] text-purple-400 font-bold uppercase tracking-widest mt-0.5">Select Academic Term Index</p>
+                </div>
+
+                <div class="flex flex-col space-y-2.5">
+                    ${[1, 2, 3].map(termNum => `
+                        <button onclick="window.selectTermPortfolio(${termNum})" 
+                            class="w-full text-left bg-slate-800/30 active:bg-purple-600/20 text-slate-200 border border-slate-800 p-3.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-between">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-7 h-7 bg-purple-500/10 rounded-lg flex items-center justify-center text-purple-400 border border-purple-500/20">
+                                    <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+                                </div>
+                                <span>Academic Term 0${termNum}</span>
+                            </div>
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-500"></i>
+                        </button>
+                    `).join('')}
+                </div>
             </div>
-        </div>
-    `;
+        `;
+    } else {
+        const contentArea = document.getElementById('dashboard-content');
+        if (!contentArea) return;
+
+        contentArea.innerHTML = `
+            <div class="w-full h-full max-w-5xl mx-auto flex flex-col animate-in fade-in duration-300 pt-6">
+                <div class="mb-8 border-b border-slate-800/40 pb-4 flex items-center justify-between">
+                    <div>
+                        <h2 class="text-xl font-black text-white uppercase tracking-wider">${activeCourseName.toUpperCase()} — Summary Portfolios</h2>
+                        <p class="text-[10px] text-purple-500 font-bold uppercase tracking-widest mt-1">Select academic term to unlock high-yield topics index</p>
+                    </div>
+                    <button onclick="selectCourse('${activeCourseName.replace(/'/g, "\\'")}')" 
+                        class="bg-slate-900/40 hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800/80 px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-colors flex items-center space-x-2 cursor-pointer">
+                        <span>← Back to Hub</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
+                    ${[1, 2, 3].map(termNum => `
+                        <button onclick="window.selectTermPortfolio(${termNum})" 
+                            class="bg-slate-900/30 hover:bg-purple-600/[0.03] border border-slate-800/80 hover:border-purple-500/20 hover:shadow-purple-950/10 rounded-2xl p-6 text-center transition-all duration-300 group flex flex-col items-center justify-center space-y-4 shadow-lg cursor-pointer">
+                            <div class="w-12 h-12 bg-purple-500/10 rounded-xl flex items-center justify-center text-purple-400 group-hover:bg-purple-600 group-hover:text-slate-950 border border-purple-500/20 transition-all duration-300 shadow-inner">
+                                <i data-lucide="archive" class="w-5 h-5 transition-transform group-hover:scale-110"></i>
+                            </div>
+                            <div class="flex flex-col space-y-1">
+                                <span class="text-sm font-black text-white tracking-wide uppercase">Academic Term 0${termNum}</span>
+                                <span class="text-[9px] text-slate-500 font-black uppercase tracking-wider">Summary Handouts Index</span>
+                            </div>
+                        </button>
+                    `).join('')}
+                </div>
+            </div>
+        `;
+    }
 
     if (window.lucide) lucide.createIcons();
 };
@@ -736,9 +871,6 @@ window.selectTermPortfolio = function(termNumber) {
         window.currentSelection.term = termNumber;
     }
     localStorage.setItem('active_viewing_term', String(termNumber));
-
-    const contentArea = document.getElementById('dashboard-content');
-    if (!contentArea) return;
 
     // Gather baseline path keys safely from current program tracking states
     window.activeCourseRaw = ((window.currentSelection && window.currentSelection.course) || localStorage.getItem('active_course') || 'Anatomy').trim();
@@ -825,8 +957,43 @@ window.selectTermPortfolio = function(termNumber) {
         if (window.currentSelection) window.currentSelection.year = resolvedYearDigit;
     }
 
-    function compileBaseDashboardShellMarkup(innerContentMarkup) {
-        return `
+    // ==========================================
+    // 📱 MOBILE VS 🖥️ DESKTOP VIEW RENDERER
+    // ==========================================
+    const isMobile = window.innerWidth < 768;
+
+    if (isMobile) {
+        const mobileContainer = document.getElementById('mobile-drilldown-container');
+        if (!mobileContainer) return;
+
+        mobileContainer.innerHTML = `
+            <div class="space-y-3 animate-in fade-in duration-200">
+                <button onclick="renderTermsView()" 
+                    class="flex items-center space-x-1.5 text-purple-400 hover:text-purple-300 text-[10px] font-black uppercase tracking-wider mb-2 bg-purple-500/10 border border-purple-500/20 px-3 py-1.5 rounded-lg w-fit">
+                    <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                    <span>Back to Terms</span>
+                </button>
+
+                <div class="border-b border-slate-800/60 pb-3">
+                    <h2 class="text-xs font-black text-white uppercase tracking-wider">Term 0${termNumber} Notes</h2>
+                    <p class="text-[9px] text-purple-400 font-bold uppercase tracking-widest mt-0.5">High-Yield Topics Index</p>
+                </div>
+
+                <div id="portfolio-runtime-render-slot" class="w-full">
+                    <div class="w-full flex items-center justify-center p-12 min-h-[150px]">
+                        <div class="flex flex-col items-center space-y-3">
+                            <div class="w-5 h-5 border-2 border-purple-500/20 border-t-purple-500 rounded-full animate-spin"></div>
+                            <span class="text-[9px] font-mono text-slate-500 uppercase tracking-widest animate-pulse">Querying Central Notes Matrix...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+    } else {
+        const contentArea = document.getElementById('dashboard-content');
+        if (!contentArea) return;
+
+        contentArea.innerHTML = `
             <div class="w-full h-full max-w-5xl mx-auto flex flex-col animate-in fade-in duration-300 pt-6">
                 <div class="mb-8 border-b border-slate-800/40 pb-4 flex items-center justify-between">
                     <div>
@@ -839,25 +1006,23 @@ window.selectTermPortfolio = function(termNumber) {
                     </button>
                 </div>
                 <div id="portfolio-runtime-render-slot">
-                    ${innerContentMarkup}
+                    <div class="w-full h-full flex items-center justify-center p-20 min-h-[200px]">
+                        <div class="flex flex-col items-center space-y-3">
+                            <div class="w-6 h-6 border-2 border-purple-500/20 border-t-purple-500 rounded-full animate-spin"></div>
+                            <span class="text-[9px] font-mono text-slate-500 uppercase tracking-widest animate-pulse">Querying Central Notes Matrix...</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         `;
     }
 
-    contentArea.innerHTML = compileBaseDashboardShellMarkup(`
-        <div class="w-full h-full flex items-center justify-center p-20 min-h-[200px]">
-            <div class="flex flex-col items-center space-y-3">
-                <div class="w-6 h-6 border-2 border-purple-500/20 border-t-purple-500 rounded-full animate-spin"></div>
-                <span class="text-[9px] font-mono text-slate-500 uppercase tracking-widest animate-pulse">Querying Central Notes Matrix...</span>
-            </div>
-        </div>
-    `);
-
     if (window.lucide) window.lucide.createIcons();
 
     // Fetch the notes immediately now that the framework structure is appended
-    window.fetchLiveDatabaseNotes();
+    if (typeof window.fetchLiveDatabaseNotes === 'function') {
+        window.fetchLiveDatabaseNotes();
+    }
 };
 
 function processAndRenderNotesCollection(collectionArray, isUsingFallbackLocalCache = false) {
@@ -1782,8 +1947,8 @@ window.showDashboard = async function() {
     const viewport = document.getElementById('app-viewport');
     if (!viewport) return;
     
-    // Adaptive container setup: flex-col on mobile, flex-row on desktop
-    viewport.className = "w-full h-full flex flex-col md:flex-row bg-[#050b18] relative pt-16 overflow-hidden";
+    // Updated viewport class to handle mobile column layout vs desktop row layout
+    viewport.className = "w-full h-full flex flex-col md:flex-row bg-[#050b18] relative pt-16 md:pt-16 overflow-hidden";
 
     const isAdminHub = (window.currentUserSession && window.currentUserSession.accessMode === "ADMIN_HUB");
 
@@ -1835,15 +2000,17 @@ window.showDashboard = async function() {
         (!hasStudentNumber && sessionRole !== "STUDENT");
 
     let identityRackHTML = '';
+    let mobileIdentityRackHTML = '';
 
     if (isAdminUser) {
         identityRackHTML = `
-            <div class="flex items-center space-x-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 px-3 py-1.5 rounded-xl font-mono text-[9px] sm:text-[10px] font-bold tracking-widest uppercase shadow-sm select-none">
+            <div class="flex items-center space-x-2 bg-blue-500/10 border border-blue-500/20 text-blue-400 px-3.5 py-1.5 rounded-xl font-mono text-[10px] font-bold tracking-widest uppercase shadow-sm select-none">
                 <span class="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
                 <i data-lucide="shield-check" class="w-3.5 h-3.5 text-blue-400"></i>
                 <span>ADMIN ACCESS</span>
             </div>
         `;
+        mobileIdentityRackHTML = identityRackHTML;
     } else {
         const targetStudentNumber = workingSession?.student_number || workingSession?.studentNumber;
         if (targetStudentNumber && typeof window.initializePusherRealTime === 'function') {
@@ -1853,108 +2020,93 @@ window.showDashboard = async function() {
         const paymentStatus = String(workingSession?.payment_status || 'UNPAID').toUpperCase();
         const needsPin = workingSession?.pin_required;
 
-        identityRackHTML = `<div class="flex items-center space-x-2 sm:space-x-3 font-mono text-[9px] sm:text-[10px] font-bold tracking-wider">`;
-
-        // 1. Subscription Status Badge Wrapper
-        identityRackHTML += `<div id="payment-status-badge">`;
+        let paymentBadgeContent = '';
         if (paymentStatus === "PAID") {
-            identityRackHTML += `
-                <span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg uppercase flex items-center space-x-1.5">
+            paymentBadgeContent = `
+                <span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1.5 rounded-lg uppercase flex items-center space-x-1.5">
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                     <span>Subscribed</span>
                 </span>
             `;
         } else if (paymentStatus === "PROCESSING") {
-            identityRackHTML += `
-                <span class="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg uppercase flex items-center space-x-1.5 shadow-lg shadow-amber-950/40">
+            paymentBadgeContent = `
+                <span class="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-3 py-1.5 rounded-lg uppercase flex items-center space-x-1.5 shadow-lg shadow-amber-950/40">
                     <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
-                    <span>Verifying...</span>
+                    <span>Verifying Payment...</span>
                 </span>
             `;
         } else {
-            identityRackHTML += `
-                <span class="bg-rose-500/10 text-rose-400 border border-rose-500/20 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg uppercase flex items-center space-x-1.5">
+            paymentBadgeContent = `
+                <span class="bg-rose-500/10 text-rose-400 border border-rose-500/20 px-3 py-1.5 rounded-lg uppercase flex items-center space-x-1.5">
                     <span class="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse"></span>
-                    <span>Pending (K${displayFee})</span>
+                    <span>Subscription Pending (K${displayFee})</span>
                 </span>
             `;
         }
-        identityRackHTML += `</div>`;
 
-        // 2. High-Security PIN Status Component
+        let pinBadgeContent = '';
         if (needsPin) {
-            identityRackHTML += `
+            pinBadgeContent = `
                 <button id="header-pin-trigger" onclick="togglePinModal(true)" 
-                    class="bg-blue-600/10 hover:bg-blue-600 text-blue-400 hover:text-white border border-blue-500/20 hover:border-blue-500 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg uppercase font-black tracking-widest transition-all cursor-pointer flex items-center space-x-1.5 shadow-lg shadow-blue-950/40">
+                    class="bg-blue-600/10 hover:bg-blue-600 text-blue-400 hover:text-white border border-blue-500/20 hover:border-blue-500 px-3 py-1.5 rounded-lg uppercase font-black tracking-widest transition-all cursor-pointer flex items-center space-x-1.5 shadow-lg shadow-blue-950/40">
                     <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
-                    <span>Set PIN</span>
+                    <span>Set Security PIN</span>
                 </button>
             `;
         } else {
-            identityRackHTML += `
-                <span class="bg-slate-800/40 text-slate-400 border border-slate-800/60 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg uppercase flex items-center space-x-1.5">
+            pinBadgeContent = `
+                <span class="bg-slate-800/40 text-slate-400 border border-slate-800/60 px-3 py-1.5 rounded-lg uppercase flex items-center space-x-1.5">
                     <i data-lucide="shield-check" class="w-3.5 h-3.5 text-slate-500"></i>
                     <span>Node Secured</span>
                 </span>
             `;
         }
 
-        identityRackHTML += `</div>`;
+        identityRackHTML = `<div class="flex items-center space-x-3 font-mono text-[10px] font-bold tracking-wider"><div id="payment-status-badge">${paymentBadgeContent}</div>${pinBadgeContent}</div>`;
+        mobileIdentityRackHTML = `<div class="flex items-center space-x-2 font-mono text-[9px] font-bold tracking-wider"><div id="mobile-payment-status-badge">${paymentBadgeContent}</div>${pinBadgeContent}</div>`;
     }
 
     viewport.innerHTML = `
-        <!-- DYNAMIC AUTO-HIDE SCROLLBAR STYLES -->
-        <style>
-            .custom-scrollbar {
-                scrollbar-width: thin;
-                scrollbar-color: transparent transparent;
-                transition: scrollbar-color 0.4s ease-in-out;
-            }
-            .custom-scrollbar::-webkit-scrollbar {
-                width: 6px;
-            }
-            .custom-scrollbar::-webkit-scrollbar-track {
-                background: transparent;
-            }
-            .custom-scrollbar::-webkit-scrollbar-thumb {
-                background-color: transparent;
-                border-radius: 9999px;
-                transition: background-color 0.4s ease-in-out;
-            }
-            .custom-scrollbar.is-scrolling {
-                scrollbar-color: rgba(255, 255, 255, 0.4) transparent;
-            }
-            .custom-scrollbar.is-scrolling::-webkit-scrollbar-thumb {
-                background-color: rgba(255, 255, 255, 0.4);
-            }
-            .custom-scrollbar.is-scrolling::-webkit-scrollbar-thumb:hover {
-                background-color: rgba(255, 255, 255, 0.7);
-            }
-        </style>
-
-        <!-- GLOBAL RESPONSIVE HEADER -->
-        <header class="fixed top-0 left-0 w-full flex justify-between items-center px-4 sm:px-6 py-3.5 z-[9999] bg-[#050b18]/90 backdrop-blur-md border-b border-slate-800/40">
-            <div class="flex items-center space-x-2.5 sm:space-x-3">
-                <div class="w-8 h-8 sm:w-9 sm:h-9 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-900/40">
-                    <i data-lucide="brain-circuit" class="text-white w-4 h-4 sm:w-5 sm:h-5"></i>
+        <!-- DESKTOP HEADER (Hidden on mobile) -->
+        <header class="hidden md:flex fixed top-0 left-0 w-full justify-between items-center px-6 py-4 z-[9999] bg-[#050b18]/80 backdrop-blur-md border-b border-slate-800/40">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-900/40">
+                    <i data-lucide="brain-circuit" class="text-white w-5 h-5"></i>
                 </div>
-                <h1 class="font-black text-white text-xs sm:text-sm tracking-[0.15em] sm:tracking-[0.2em] uppercase">Clinical Neural Link</h1>
+                <h1 class="font-black text-white text-sm tracking-[0.2em] uppercase">Clinical Neural Link</h1>
             </div>
 
-            <!-- Header Status Badges -->
-            <div id="terminal-identity-rack" class="hidden sm:flex items-center justify-center transition-all duration-300">
+            <div id="terminal-identity-rack" class="flex items-center justify-center transition-all duration-300">
                 ${identityRackHTML}
             </div>
             
-           <button type="button" onclick="window.logout(event)" 
-                    title="Logout"
-                    aria-label="Logout"
-                    class="w-11 h-11 bg-blue-950/60 hover:bg-rose-950/60 text-blue-200 hover:text-rose-300 border border-blue-800/50 hover:border-rose-800/60 rounded-xl flex items-center justify-center transition cursor-pointer active:scale-95 shadow-sm">
-                    <i data-lucide="log-out" class="w-5 h-5"></i>
-                </button>
+            <button type="button" onclick="window.logout(event)" 
+                class="bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white border border-red-500/20 px-4 py-2 rounded-xl text-[10px] font-black tracking-widest transition-all uppercase cursor-pointer">
+                Log Out
+            </button>
         </header>
 
-        <!-- DESKTOP PC SIDEBAR -->
+        <!-- MOBILE HEADER (Visible only on mobile) -->
+        <header class="md:hidden fixed top-0 left-0 w-full flex justify-between items-center px-4 py-3 z-[9999] bg-[#050b18]/90 backdrop-blur-md border-b border-slate-800/40">
+            <div class="flex items-center space-x-2">
+                <div class="w-7 h-7 bg-blue-600 rounded-lg flex items-center justify-center shadow-md shadow-blue-900/40">
+                    <i data-lucide="brain-circuit" class="text-white w-4 h-4"></i>
+                </div>
+                <h1 class="font-black text-white text-xs tracking-wider uppercase">Clinical Neural Link</h1>
+            </div>
+
+            <button type="button" onclick="window.logout(event)" 
+                class="bg-red-500/10 hover:bg-red-500 text-red-500 hover:text-white border border-red-500/20 px-3 py-1.5 rounded-lg text-[9px] font-black tracking-wider transition-all uppercase cursor-pointer">
+                Log Out
+            </button>
+        </header>
+
+        <!-- MOBILE STATUS BAR (Subscribed/Pending & Node Secure/PIN) -->
+        <div class="md:hidden w-full bg-[#070e1e]/80 border-b border-slate-800/60 px-4 py-2.5 flex items-center justify-between overflow-x-auto z-30 mt-16">
+            ${mobileIdentityRackHTML}
+        </div>
+
+        <!-- DESKTOP SIDEBAR (Hidden on mobile) -->
         <aside id="sidebar-container" class="hidden md:flex w-80 h-full border-r border-slate-800/60 bg-[#070e1e]/60 p-6 flex-col justify-between z-40">
             <div class="space-y-6">
                 <div class="text-[9px] font-black text-slate-500 uppercase tracking-[0.3em] mb-4">
@@ -1962,57 +2114,25 @@ window.showDashboard = async function() {
                 </div>
                 
                 <nav class="flex flex-col space-y-2" id="program-nav">
-                   <button onclick="selectProgram('mbchb')" class="w-full text-left bg-[#070e1e] hover:bg-blue-600/10 border border-slate-800 hover:border-blue-500/40 p-3 rounded-xl transition-all flex items-center justify-between group shadow-lg cursor-pointer">
-    <div class="flex items-center space-x-2.5 min-w-0 pr-1">
-        <div class="w-8 h-8 shrink-0 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
-            <i data-lucide="stethoscope" class="w-4 h-4"></i>
-        </div>
-        <div class="truncate">
-            <h3 class="text-xs font-black text-white uppercase tracking-tight truncate">MBCHB, BDS and CM</h3>
-            <p class="text-[9px] text-slate-400 mt-0.5 truncate">Medicine, Dental & Clinical Medicine</p>
-        </div>
-    </div>
-    <i data-lucide="chevron-right" class="w-4 h-4 shrink-0 text-slate-500 group-hover:text-blue-400 transition-colors"></i>
-</button>
+                    <button onclick="selectProgram('mbchb')" class="w-full text-left bg-slate-800/30 hover:bg-blue-600/10 text-slate-300 hover:text-blue-400 border border-slate-800 hover:border-blue-500/30 p-3 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all flex items-center justify-between group cursor-pointer">
+                        <span>MBCHB, BDS and CM</span>
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-blue-400"></i>
+                    </button>
 
-<button onclick="selectProgram('biomedical')" class="w-full text-left bg-[#070e1e] hover:bg-blue-600/10 border border-slate-800 hover:border-blue-500/40 p-3 rounded-xl transition-all flex items-center justify-between group shadow-lg cursor-pointer">
-    <div class="flex items-center space-x-2.5 min-w-0 pr-1">
-        <div class="w-8 h-8 shrink-0 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
-            <i data-lucide="microscope" class="w-4 h-4"></i>
-        </div>
-        <div class="truncate">
-            <h3 class="text-xs font-black text-white uppercase tracking-tight truncate">Biomedical Science</h3>
-            <p class="text-[9px] text-slate-400 mt-0.5 truncate">Laboratory & Clinical Diagnostics</p>
-        </div>
-    </div>
-    <i data-lucide="chevron-right" class="w-4 h-4 shrink-0 text-slate-500 group-hover:text-blue-400 transition-colors"></i>
-</button>
+                    <button onclick="selectProgram('biomedical')" class="w-full text-left bg-slate-800/30 hover:bg-blue-600/10 text-slate-300 hover:text-blue-400 border border-slate-800 hover:border-blue-500/30 p-3 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all flex items-center justify-between group cursor-pointer">
+                        <span>Biomedical Science</span>
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-blue-400"></i>
+                    </button>
 
-<button onclick="selectProgram('public_health')" class="w-full text-left bg-[#070e1e] hover:bg-blue-600/10 border border-slate-800 hover:border-blue-500/40 p-3 rounded-xl transition-all flex items-center justify-between group shadow-lg cursor-pointer">
-    <div class="flex items-center space-x-2.5 min-w-0 pr-1">
-        <div class="w-8 h-8 shrink-0 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
-            <i data-lucide="activity" class="w-4 h-4"></i>
-        </div>
-        <div class="truncate">
-            <h3 class="text-xs font-black text-white uppercase tracking-tight truncate">Public Health</h3>
-            <p class="text-[9px] text-slate-400 mt-0.5 truncate">Epidemiology & Health Systems</p>
-        </div>
-    </div>
-    <i data-lucide="chevron-right" class="w-4 h-4 shrink-0 text-slate-500 group-hover:text-blue-400 transition-colors"></i>
-</button>
+                    <button onclick="selectProgram('public_health')" class="w-full text-left bg-slate-800/30 hover:bg-blue-600/10 text-slate-300 hover:text-blue-400 border border-slate-800 hover:border-blue-500/30 p-3 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all flex items-center justify-between group cursor-pointer">
+                        <span>Public Health</span>
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-blue-400"></i>
+                    </button>
 
-<button onclick="selectProgram('environmental')" class="w-full text-left bg-[#070e1e] hover:bg-blue-600/10 border border-slate-800 hover:border-blue-500/40 p-3 rounded-xl transition-all flex items-center justify-between group shadow-lg cursor-pointer">
-    <div class="flex items-center space-x-2.5 min-w-0 pr-1">
-        <div class="w-8 h-8 shrink-0 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
-            <i data-lucide="leaf" class="w-4 h-4"></i>
-        </div>
-        <div class="truncate">
-            <h3 class="text-xs font-black text-white uppercase tracking-tight truncate">Environmental Health</h3>
-            <p class="text-[9px] text-slate-400 mt-0.5 truncate">Occupational & Environmental Core</p>
-        </div>
-    </div>
-    <i data-lucide="chevron-right" class="w-4 h-4 shrink-0 text-slate-500 group-hover:text-blue-400 transition-colors"></i>
-</button>
+                    <button onclick="selectProgram('environmental')" class="w-full text-left bg-slate-800/30 hover:bg-blue-600/10 text-slate-300 hover:text-blue-400 border border-slate-800 hover:border-blue-500/30 p-3 rounded-xl text-[11px] font-bold uppercase tracking-wider transition-all flex items-center justify-between group cursor-pointer">
+                        <span>Environmental Health</span>
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity text-blue-400"></i>
+                    </button>
                 </nav>
             </div>
 
@@ -2021,17 +2141,40 @@ window.showDashboard = async function() {
             </div>
         </aside>
 
-        <!-- MAIN DASHBOARD CONTENT (Dynamic Responsive Center Space) -->
-        <main id="dashboard-content" class="flex-1 h-full p-4 sm:p-8 overflow-y-auto custom-scrollbar bg-[#050b18]">
-            <div class="w-full max-w-5xl mx-auto space-y-6 sm:space-y-8">
-                
-                <!-- MOBILE-ONLY STATUS HEADER -->
-                <div class="flex md:hidden justify-center items-center py-1">
-                    ${identityRackHTML}
-                </div>
+        <!-- MOBILE DRILL-DOWN CONTAINER (Visible only on mobile) -->
+        <div id="mobile-drilldown-container" class="md:hidden flex-1 p-4 overflow-y-auto bg-[#050b18] space-y-4">
+            <div class="text-[9px] font-black text-slate-500 uppercase tracking-[0.3em] mb-2 px-1">
+                Academic PROGRAMS
+            </div>
+            
+            <nav class="flex flex-col space-y-2.5" id="mobile-program-nav">
+                <button onclick="selectProgram('mbchb')" class="w-full text-left bg-slate-800/30 active:bg-blue-600/20 text-slate-200 border border-slate-800 p-3.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-between">
+                    <span>MBCHB, BDS and CM</span>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-blue-400"></i>
+                </button>
 
-                <!-- DESKTOP BILLBOARD CAROUSEL -->
-                <div id="student-billboard" class="hidden md:flex relative w-full h-[460px] sm:h-[520px] rounded-2xl overflow-hidden border border-slate-800/80 bg-slate-950 items-end p-10 sm:p-12 bg-cover bg-center transition-all duration-1000 ease-in-out shadow-2xl shadow-blue-950/20">
+                <button onclick="selectProgram('biomedical')" class="w-full text-left bg-slate-800/30 active:bg-blue-600/20 text-slate-200 border border-slate-800 p-3.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-between">
+                    <span>Biomedical Science</span>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-blue-400"></i>
+                </button>
+
+                <button onclick="selectProgram('public_health')" class="w-full text-left bg-slate-800/30 active:bg-blue-600/20 text-slate-200 border border-slate-800 p-3.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-between">
+                    <span>Public Health</span>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-blue-400"></i>
+                </button>
+
+                <button onclick="selectProgram('environmental')" class="w-full text-left bg-slate-800/30 active:bg-blue-600/20 text-slate-200 border border-slate-800 p-3.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-between">
+                    <span>Environmental Health</span>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-blue-400"></i>
+                </button>
+            </nav>
+        </div>
+
+        <!-- DESKTOP MAIN CONTENT (Hidden on mobile) -->
+        <main id="dashboard-content" class="hidden md:flex flex-1 h-full p-8 overflow-y-auto bg-[#050b18] flex-col">
+            <div class="w-full max-w-5xl mx-auto space-y-8">
+                
+                <div id="student-billboard" class="relative w-full h-[460px] sm:h-[520px] rounded-2xl overflow-hidden border border-slate-800/80 bg-slate-950 flex items-end p-10 sm:p-12 bg-cover bg-center transition-all duration-1000 ease-in-out shadow-2xl shadow-blue-950/20">
                     <div class="absolute inset-0 bg-gradient-to-t from-[#050b18] via-[#050b18]/60 to-transparent pointer-events-none z-10"></div>
                     
                     <div class="relative z-20 max-w-3xl transition-all duration-300" id="billboard-text-wrapper">
@@ -2042,70 +2185,7 @@ window.showDashboard = async function() {
                     </div>
                 </div>
 
-                <!-- MOBILE-ONLY ACADEMIC PROGRAM SELECTION CARDS -->
-                <div class="block md:hidden space-y-4">
-                    <div class="text-center space-y-1 mb-6">
-                        <span class="text-[9px] font-black text-blue-400 uppercase tracking-[0.3em]">Academic Portfolios</span>
-                        <h2 class="text-lg font-black text-white uppercase tracking-wider">Select Academic Program</h2>
-                    </div>
-
-                    <div class="grid grid-cols-1 gap-3.5">
-                        <button onclick="selectProgram('mbchb')" class="w-full text-left bg-[#070e1e] hover:bg-blue-600/10 border border-slate-800 hover:border-blue-500/40 p-5 rounded-2xl transition-all flex items-center justify-between group shadow-lg cursor-pointer">
-                            <div class="flex items-center space-x-4">
-                                <div class="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
-                                    <i data-lucide="stethoscope" class="w-5 h-5"></i>
-                                </div>
-                                <div>
-                                    <h3 class="text-sm font-black text-white uppercase tracking-wider">MBCHB, BDS and CM</h3>
-                                    <p class="text-[10px] text-slate-400 mt-0.5">Medicine, Dental & Clinical Medicine</p>
-                                </div>
-                            </div>
-                            <i data-lucide="chevron-right" class="w-5 h-5 text-slate-500 group-hover:text-blue-400 transition-colors"></i>
-                        </button>
-
-                        <button onclick="selectProgram('biomedical')" class="w-full text-left bg-[#070e1e] hover:bg-blue-600/10 border border-slate-800 hover:border-blue-500/40 p-5 rounded-2xl transition-all flex items-center justify-between group shadow-lg cursor-pointer">
-                            <div class="flex items-center space-x-4">
-                                <div class="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
-                                    <i data-lucide="microscope" class="w-5 h-5"></i>
-                                </div>
-                                <div>
-                                    <h3 class="text-sm font-black text-white uppercase tracking-wider">Biomedical Science</h3>
-                                    <p class="text-[10px] text-slate-400 mt-0.5">Laboratory & Clinical Diagnostics</p>
-                                </div>
-                            </div>
-                            <i data-lucide="chevron-right" class="w-5 h-5 text-slate-500 group-hover:text-blue-400 transition-colors"></i>
-                        </button>
-
-                        <button onclick="selectProgram('public_health')" class="w-full text-left bg-[#070e1e] hover:bg-blue-600/10 border border-slate-800 hover:border-blue-500/40 p-5 rounded-2xl transition-all flex items-center justify-between group shadow-lg cursor-pointer">
-                            <div class="flex items-center space-x-4">
-                                <div class="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
-                                    <i data-lucide="activity" class="w-5 h-5"></i>
-                                </div>
-                                <div>
-                                    <h3 class="text-sm font-black text-white uppercase tracking-wider">Public Health</h3>
-                                    <p class="text-[10px] text-slate-400 mt-0.5">Epidemiology & Health Systems</p>
-                                </div>
-                            </div>
-                            <i data-lucide="chevron-right" class="w-5 h-5 text-slate-500 group-hover:text-blue-400 transition-colors"></i>
-                        </button>
-
-                        <button onclick="selectProgram('environmental')" class="w-full text-left bg-[#070e1e] hover:bg-blue-600/10 border border-slate-800 hover:border-blue-500/40 p-5 rounded-2xl transition-all flex items-center justify-between group shadow-lg cursor-pointer">
-                            <div class="flex items-center space-x-4">
-                                <div class="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
-                                    <i data-lucide="leaf" class="w-5 h-5"></i>
-                                </div>
-                                <div>
-                                    <h3 class="text-sm font-black text-white uppercase tracking-wider">Environmental Health</h3>
-                                    <p class="text-[10px] text-slate-400 mt-0.5">Occupational & Environmental Core</p>
-                                </div>
-                            </div>
-                            <i data-lucide="chevron-right" class="w-5 h-5 text-slate-500 group-hover:text-blue-400 transition-colors"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- DESKTOP OPERATIONAL INSTRUCTION BANNER -->
-                <div class="hidden md:flex p-6 rounded-xl bg-[#070e1e]/40 border border-slate-800/40 items-center space-x-4">
+                <div class="p-6 rounded-xl bg-[#070e1e]/40 border border-slate-800/40 flex items-center space-x-4">
                     <div class="w-10 h-10 rounded-lg bg-blue-500/5 border border-blue-500/10 flex items-center justify-center text-blue-400">
                         <i data-lucide="terminal" class="w-4 h-4"></i>
                     </div>
@@ -2119,194 +2199,98 @@ window.showDashboard = async function() {
         </main>
 
         <!-- PIN CONFIGURATION INTERFACE COMPONENT -->
-<div id="pin-modal-overlay" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[99999] hidden flex items-center justify-center p-4">
-    <!-- Mobile PIN Card (< sm) -->
-    <div id="pin-modal-mobile" class="flex sm:hidden bg-[#070e1e] border border-slate-800 rounded-2xl p-4 w-full max-w-[268px] space-y-3 shadow-2xl">
-        <div class="w-full">
-            <h3 class="text-white font-black text-[11px] uppercase tracking-wider">Setup Access Security Node</h3>
-            <p class="text-slate-400 text-[10px] mt-1 leading-snug">Configure your permanent 4-digit token configuration parameter.</p>
-        </div>
-        <form onsubmit="submitSecurityPinToken(event)" class="w-full space-y-2.5">
-            <input type="password" id="modal-pin-input-mobile" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="4-DIGIT PIN"
-                class="w-full bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-2 text-center text-xs font-mono tracking-[0.35em] focus:outline-none focus:border-blue-500 text-slate-300">
-            <input type="password" id="modal-pin-confirm-mobile" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="CONFIRM PIN"
-                class="w-full bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-2 text-center text-xs font-mono tracking-[0.35em] focus:outline-none focus:border-blue-500 text-slate-300">
-            <div class="flex space-x-2 pt-1.5">
-                <button type="button" onclick="togglePinModal(false)" class="w-1/2 bg-slate-800/40 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white py-2 rounded-xl text-[9px] uppercase font-black tracking-wider transition-all cursor-pointer">Cancel</button>
-                <button type="submit" class="w-1/2 bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-xl text-[9px] uppercase font-black tracking-wider transition-all shadow-lg shadow-blue-900/20 cursor-pointer">Save Pin</button>
-            </div>
-        </form>
-    </div>
-
-    <!-- Desktop / PC PIN Card (>= sm) -->
-    <div id="pin-modal-desktop" class="hidden sm:block bg-[#070e1e] border border-slate-800 rounded-2xl p-6 w-full max-w-sm space-y-4 shadow-2xl">
-        <div>
-            <h3 class="text-white font-black text-xs uppercase tracking-widest">Setup Access Security Node</h3>
-            <p class="text-slate-400 text-[11px] mt-1">Configure your permanent 4-digit token configuration parameter.</p>
-        </div>
-        <form onsubmit="submitSecurityPinToken(event)" class="space-y-3">
-            <input type="password" id="modal-pin-input" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="ENTER 4-DIGIT PIN"
-                class="w-full bg-slate-950/60 border border-slate-800 text-white rounded-xl p-3 text-center text-sm font-mono tracking-[0.5em] focus:outline-none focus:border-blue-500 text-slate-300">
-            <input type="password" id="modal-pin-confirm" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="CONFIRM 4-DIGIT PIN"
-                class="w-full bg-slate-950/60 border border-slate-800 text-white rounded-xl p-3 text-center text-sm font-mono tracking-[0.5em] focus:outline-none focus:border-blue-500 text-slate-300">
-            <div class="flex space-x-2 pt-2">
-                <button type="button" onclick="togglePinModal(false)" class="w-1/2 bg-slate-800/40 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white py-2 rounded-xl text-[10px] uppercase font-black tracking-wider transition-all cursor-pointer">Cancel</button>
-                <button type="submit" class="w-1/2 bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-xl text-[10px] uppercase font-black tracking-wider transition-all shadow-lg shadow-blue-900/20 cursor-pointer">Save Pin</button>
-            </div>
-        </form>
-    </div>
-</div>
-<!-- INTEGRATED MTN MOMO PAYMENT OVERLAY INTERFACE -->
-<div id="payment-modal-overlay" class="fixed inset-0 bg-black/70 backdrop-blur-md z-[99999] hidden flex items-center justify-center p-4">
-    <!-- Mobile Payment Card (< sm) -->
-    <form id="payment-form-mobile" onsubmit="return false;" class="flex sm:hidden flex-col bg-[#070e1e] border border-slate-800 rounded-2xl p-4 w-full max-w-[268px] space-y-3 shadow-2xl shadow-amber-950/10">
-        <div class="border-b border-slate-800/60 pb-2.5 space-y-1">
-            <span class="inline-block text-[8px] font-black text-rose-400 bg-rose-500/5 border border-rose-500/10 rounded uppercase tracking-widest px-1.5 py-0.5">
-                Access Restricted
-            </span>
-            <h3 class="text-white font-black text-xs uppercase tracking-wider pt-1">System Maintenance Contribution</h3>
-            <p class="text-slate-400 text-[10px] leading-snug">Unlock your premium academic registry modules by settling the mandatory node fee.</p>
-        </div>
-
-        <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl px-3 py-2.5 flex items-center justify-between font-mono">
-            <div>
-                <p class="text-[8px] text-slate-500 uppercase font-bold tracking-wider">Required Fee</p>
-                <p class="text-white text-sm font-black tracking-wide mt-0.5">
-                    K<span id="payment-amount-display-mobile">65.00</span>
-                </p>
-            </div>
-            <div class="text-right">
-                <p class="text-[8px] text-slate-500 uppercase font-bold tracking-wider">Gateway</p>
-                <span class="text-emerald-400 text-[9px] uppercase font-bold flex items-center justify-end mt-1">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse mr-1"></span> MTN Direct
-                </span>
-            </div>
-        </div>
-
-        <div class="space-y-2.5">
-            <div>
-                <label class="block text-[9px] text-slate-400 uppercase font-bold tracking-wider mb-1">
-                    Mobile Wallet Provider
-                </label>
-                <input type="hidden" name="momo_provider" value="MTN_MOMO" />
-
-                <div class="bg-amber-600/10 border border-amber-500/30 rounded-xl py-2 px-3 flex items-center justify-between">
-                    <span class="text-amber-400 font-black text-[10px] tracking-wider flex items-center">
-                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mr-1.5"></span> MTN MOMO
-                    </span>
-                    <span class="text-[8px] text-amber-300/60 uppercase font-mono">Direct Push</span>
+        <div id="pin-modal-overlay" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[99999] hidden flex items-center justify-center p-4">
+            <div class="bg-[#070e1e] border border-slate-800 rounded-2xl p-6 w-full max-w-sm space-y-4 shadow-2xl">
+                <div>
+                    <h3 class="text-white font-black text-xs uppercase tracking-widest">Setup Access Security Node</h3>
+                    <p class="text-slate-400 text-[11px] mt-1">Configure your permanent 4-digit token configuration parameter.</p>
                 </div>
-            </div>
-
-            <div>
-                <label for="momo-phone-number-mobile" class="block text-[9px] text-slate-400 uppercase font-bold tracking-wider mb-1">
-                    MTN Mobile Phone Number
-                </label>
-                <input type="tel" id="momo-phone-number-mobile" placeholder="096XXXXXXX or 076XXXXXXX"
-                    class="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-2 text-white font-mono text-[11px] placeholder:text-slate-600 outline-none transition-all" />
-            </div>
-        </div>
-
-        <div class="space-y-1.5 pt-1">
-            <button id="pay-now-btn-mobile" type="button" onclick="window.initiateSparcoPayment(event)"
-                class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 py-2.5 rounded-xl text-[9px] uppercase font-black tracking-wider transition-all shadow-lg shadow-amber-500/10 cursor-pointer flex items-center justify-center space-x-1.5">
-                <i data-lucide="smartphone" class="w-3.5 h-3.5 shrink-0"></i>
-                <span id="pay-btn-label-mobile">Initiate MoMo Prompt</span>
-            </button>
-
-            <button type="button" onclick="window.openPaymentModal(false)"
-                class="w-full bg-slate-800/40 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white py-2 rounded-xl text-[9px] uppercase font-black tracking-wider transition-all cursor-pointer">
-                Return to Dashboard
-            </button>
-        </div>
-    </form>
-
-    <!-- Desktop / PC Payment Card (>= sm) -->
-    <form onsubmit="return false;" class="hidden sm:block bg-[#070e1e] border border-slate-800 rounded-2xl p-6 w-full max-w-md space-y-5 shadow-2xl shadow-amber-950/10">
-        <div class="flex items-start justify-between border-b border-slate-800/60 pb-3">
-            <div class="space-y-1">
-                <span class="text-[9px] font-black text-rose-400 bg-rose-500/5 border border-rose-500/10 rounded uppercase tracking-widest px-1.5 py-0.5">
-                    Access Restricted
-                </span>
-                <h3 class="text-white font-black text-sm uppercase tracking-wider mt-2">System Maintenance Contribution</h3>
-                <p class="text-slate-400 text-[11px]">Unlock your premium academic registry modules by settling the mandatory node fee.</p>
+                <form onsubmit="submitSecurityPinToken(event)" class="space-y-3">
+                    <input type="password" id="modal-pin-input" inputmode="numeric" maxlength="4" pattern="\\d{4}" required placeholder="ENTER 4-DIGIT PIN" 
+                        class="w-full bg-slate-950/60 border border-slate-800 text-white rounded-xl p-3 text-center text-sm font-mono tracking-[0.5em] focus:outline-none focus:border-blue-500 text-slate-300">
+                    <input type="password" id="modal-pin-confirm" inputmode="numeric" maxlength="4" pattern="\\d{4}" required placeholder="CONFIRM 4-DIGIT PIN" 
+                        class="w-full bg-slate-950/60 border border-slate-800 text-white rounded-xl p-3 text-center text-sm font-mono tracking-[0.5em] focus:outline-none focus:border-blue-500 text-slate-300">
+                    <div class="flex space-x-2 pt-2">
+                        <button type="button" onclick="togglePinModal(false)" class="w-1/2 bg-slate-800/40 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white py-2 rounded-xl text-[10px] uppercase font-black tracking-wider transition-all cursor-pointer">Cancel</button>
+                        <button type="submit" class="w-1/2 bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-xl text-[10px] uppercase font-black tracking-wider transition-all shadow-lg shadow-blue-900/20 cursor-pointer">Save Pin</button>
+                    </div>
+                </form>
             </div>
         </div>
 
-        <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between font-mono">
-            <div>
-                <p class="text-[9px] text-slate-500 uppercase font-bold tracking-wider">Required Contribution</p>
-                <p class="text-white text-lg font-black tracking-wide mt-0.5">
-                    K<span id="payment-amount-display">65.00</span>
-                </p>
-            </div>
-            <div class="text-right">
-                <p class="text-[9px] text-slate-500 uppercase font-bold tracking-wider">Gateway Status</p>
-                <span class="text-emerald-400 text-[10px] uppercase font-bold flex items-center justify-end space-x-1 mt-1">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse mr-1"></span> MTN MoMo Direct
-                </span>
-            </div>
-        </div>
-
-        <div class="space-y-3 pt-1">
-            <div>
-                <label class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1.5">
-                    Mobile Wallet Provider
-                </label>
-                <input type="hidden" name="momo_provider" value="MTN_MOMO" />
-                
-                <div class="bg-amber-600/10 border border-amber-500/30 rounded-xl py-2.5 px-4 flex items-center justify-between">
-                    <span class="text-amber-400 font-black text-xs tracking-wider flex items-center">
-                        <span class="w-2 h-2 rounded-full bg-amber-400 mr-2"></span> MTN MOBILE MONEY
-                    </span>
-                    <span class="text-[9px] text-amber-300/60 uppercase font-mono">Direct Push</span>
+        <!-- INTEGRATED MTN MOMO PAYMENT OVERLAY INTERFACE -->
+        <div id="payment-modal-overlay" class="fixed inset-0 bg-black/70 backdrop-blur-md z-[99999] hidden flex items-center justify-center p-4">
+            <form onsubmit="return false;" class="bg-[#070e1e] border border-slate-800 rounded-2xl p-6 w-full max-w-md space-y-5 shadow-2xl shadow-amber-950/10">
+                <div class="flex items-start justify-between border-b border-slate-800/60 pb-3">
+                    <div class="space-y-1">
+                        <span class="text-[9px] font-black text-rose-400 bg-rose-500/5 border border-rose-500/10 rounded uppercase tracking-widest px-1.5 py-0.5">
+                            Access Restricted
+                        </span>
+                        <h3 class="text-white font-black text-sm uppercase tracking-wider mt-2">System Maintenance Contribution</h3>
+                        <p class="text-slate-400 text-[11px]">Unlock your premium academic registry modules by settling the mandatory node fee.</p>
+                    </div>
                 </div>
-            </div>
 
-            <div>
-                <label for="momo-phone-number" class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1.5">
-                    MTN Mobile Phone Number
-                </label>
-                <div class="relative">
-                    <input type="tel" id="momo-phone-number" placeholder="096XXXXXXX or 076XXXXXXX"
-                        class="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-4 py-2.5 text-white font-mono text-xs placeholder:text-slate-600 outline-none transition-all" />
+                <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between font-mono">
+                    <div>
+                        <p class="text-[9px] text-slate-500 uppercase font-bold tracking-wider">Required Contribution</p>
+                        <p class="text-white text-lg font-black tracking-wide mt-0.5">
+                            K<span id="payment-amount-display">65.00</span>
+                        </p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[9px] text-slate-500 uppercase font-bold tracking-wider">Gateway Status</p>
+                        <span class="text-emerald-400 text-[10px] uppercase font-bold flex items-center justify-end space-x-1 mt-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse mr-1"></span> MTN MoMo Direct
+                        </span>
+                    </div>
                 </div>
-            </div>
-        </div>
 
-        <div class="space-y-2 pt-2">
-            <button id="pay-now-btn" type="button" onclick="window.initiateSparcoPayment(event)" 
-                class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 py-3 rounded-xl text-[10px] uppercase font-black tracking-widest transition-all shadow-lg shadow-amber-500/10 cursor-pointer flex items-center justify-center space-x-2">
-                <i data-lucide="smartphone" class="w-4 h-4"></i>
-                <span id="pay-btn-label">Initiate Mobile Money Prompt</span>
-            </button>
-            
-            <button type="button" onclick="window.openPaymentModal(false)" 
-                class="w-full bg-slate-800/40 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white py-2.5 rounded-xl text-[10px] uppercase font-black tracking-wider transition-all cursor-pointer">
-                Return to Node Dashboard
-            </button>
+                <div class="space-y-3 pt-1">
+                    <div>
+                        <label class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1.5">
+                            Mobile Wallet Provider
+                        </label>
+                        <input type="hidden" name="momo_provider" value="MTN_MOMO" />
+                        
+                        <div class="bg-amber-600/10 border border-amber-500/30 rounded-xl py-2.5 px-4 flex items-center justify-between">
+                            <span class="text-amber-400 font-black text-xs tracking-wider flex items-center">
+                                <span class="w-2 h-2 rounded-full bg-amber-400 mr-2"></span> MTN MOBILE MONEY
+                            </span>
+                            <span class="text-[9px] text-amber-300/60 uppercase font-mono">Direct Push</span>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="momo-phone-number" class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1.5">
+                            MTN Mobile Phone Number
+                        </label>
+                        <div class="relative">
+                            <input type="tel" id="momo-phone-number" placeholder="096XXXXXXX or 076XXXXXXX"
+                                class="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-4 py-2.5 text-white font-mono text-xs placeholder:text-slate-600 outline-none transition-all" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-2 pt-2">
+                    <button id="pay-now-btn" type="button" onclick="window.initiateSparcoPayment(event)" 
+                        class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 py-3 rounded-xl text-[10px] uppercase font-black tracking-widest transition-all shadow-lg shadow-amber-500/10 cursor-pointer flex items-center justify-center space-x-2">
+                        <i data-lucide="smartphone" class="w-4 h-4"></i>
+                        <span id="pay-btn-label">Initiate Mobile Money Prompt</span>
+                    </button>
+                    
+                    <button type="button" onclick="window.openPaymentModal(false)" 
+                        class="w-full bg-slate-800/40 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white py-2.5 rounded-xl text-[10px] uppercase font-black tracking-wider transition-all cursor-pointer">
+                        Return to Node Dashboard
+                    </button>
+                </div>
+            </form>
         </div>
-    </form>
-</div>
-      
     `;
 
     if (window.lucide) lucide.createIcons();
 
     initializeDashboardBillboard();
-
-    // Attach dynamic scroll listener to trigger scrollbar visibility
-    const mainContent = document.getElementById('dashboard-content');
-    if (mainContent) {
-        let scrollTimeout;
-        mainContent.addEventListener('scroll', () => {
-            mainContent.classList.add('is-scrolling');
-            clearTimeout(scrollTimeout);
-            scrollTimeout = setTimeout(() => {
-                mainContent.classList.remove('is-scrolling');
-            }, 800); // Scrollbar fades out 800ms after scrolling stops
-        });
-    }
 
     if (typeof window.subscribeToSystemSettingsChanges === 'function') {
         window.subscribeToSystemSettingsChanges();
@@ -2642,15 +2626,15 @@ function showNotification({ title, message, type = 'info' }) {
 
 window.showNotification = showNotification;
 
+// 🛡️ ENFORCED SESSION WATCHDOG - PREVENTS ACCOUNT SHARING
+// 🛡️ ENFORCED CLEAN WORKSPACE WATCHDOG
+
 
 function startSessionWatchdog() {
     const checkIntervalTime = 5000; // Evaluates tracking context loops every 5 seconds
 
     window.watchdogInterval = setInterval(async () => {
-        // 🛡️ 1. GUARD: Exit immediately if the user clicked the Logout button
-        if (window.isLoggingOut) return;
-
-        // Pulling from sessionStorage to align with your authentication flow
+        // 🎯 FIX: Pulling from sessionStorage to align with your authentication flow
         const sessionData = sessionStorage.getItem('neural_link_active_session');
         const localFingerprint = localStorage.getItem('neural_link_device_fingerprint');
         if (!sessionData || !localFingerprint) return;
@@ -2663,6 +2647,7 @@ function startSessionWatchdog() {
         if (!studentNum) return;
 
         try {
+            // 🎯 FIX: Changed table from 'active_sessions' to 'portal_active_sessions_ledger'
             const { data: currentServerSession, error } = await window.supabase
                 .from('portal_active_sessions_ledger')
                 .select('*')
@@ -2671,19 +2656,12 @@ function startSessionWatchdog() {
 
             if (error) throw error;
 
-            // 🛡️ 2. GUARD: Check flag again after async database query completes
-            if (window.isLoggingOut) return;
-
             const serverFingerprint = currentServerSession ? currentServerSession.device_fingerprint : null;
 
             console.log(`📡 Watchdog Patrolling -> Local Context: ${localFingerprint} | Active Backend Lease Holder: ${serverFingerprint}`);
 
             // 🚨 CONFLICT HARD DETECTION HANDSHAKE:
-            // Checks if another device overwrote the fingerprint in Supabase OR if session was terminated externally
             if (!currentServerSession || serverFingerprint !== localFingerprint) {
-                // 🛡️ 3. GUARD: Final safety barrier to ensure logout wasn't initiated during DB lookup
-                if (window.isLoggingOut) return;
-
                 console.warn("🛑 Session Mismatch or Eviction. Initiating formal eviction sequence...");
                 
                 clearInterval(window.watchdogInterval);
@@ -2714,27 +2692,105 @@ document.addEventListener("DOMContentLoaded", () => {
 window.showSecurityEvictionModal = function() {
     const overlay = document.createElement('div');
     overlay.id = "security-eviction-overlay";
-    overlay.className = "fixed inset-0 w-screen h-screen bg-[#0a0e17]/85 backdrop-blur-md flex items-center justify-center p-4 font-sans z-[999999]";
+    overlay.className = "fixed inset-0 w-screen h-screen bg-[#0a0e17]/85 backdrop-blur-md flex items-center justify-center font-sans z-[999999]";
 
     overlay.innerHTML = `
-        <!-- Mobile Security Eviction Card (< sm) -->
-        <div class="block sm:hidden relative z-[1000000] bg-gradient-to-br from-[#161c2a] to-[#0e121b] border border-red-500/30 shadow-2xl rounded-xl p-4 max-w-[268px] w-full text-center text-gray-100 pointer-events-auto">
-            <div class="w-11 h-11 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-3 text-red-500 text-xl">🛡️</div>
-            <h3 class="m-0 mb-1.5 text-base font-semibold tracking-tight">Security Session Intercept</h3>
-            <p class="m-0 mb-1 text-[10px] uppercase text-gray-400 tracking-wider font-medium leading-snug">Clinical Neural Link Management System</p>
-            <hr class="border-0 border-t border-white/10 my-3">
-            <p class="m-0 mb-4 text-xs leading-relaxed text-gray-300 text-left">
+        <div class="relative z-[1000000] bg-gradient-to-br from-[#161c2a] to-[#0e121b] border border-red-500/30 shadow-2xl rounded-xl p-8 max-w-md w-[90%] text-center text-gray-100 pointer-events-auto">
+            <div class="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-5 text-red-500 text-3xl">🛡️</div>
+            <h3 class="m-0 mb-3 text-xl font-semibold tracking-tight">Security Session Intercept</h3>
+            <p class="m-0 mb-1 text-xs uppercase text-gray-400 tracking-wider font-medium">Clinical Neural Link Management System</p>
+            <hr class="border-0 border-t border-white/10 my-4">
+            <p class="m-0 mb-6 text-sm leading-relaxed text-gray-300 text-left">
                 This system terminal has been securely disconnected. The central identity engine detected that this student account successfully established an active session on an alternative hardware profile or secondary browser node.
             </p>
             <button type="button" 
                 onclick="document.getElementById('security-eviction-overlay').remove(); if(typeof window.renderLogin === 'function') { window.renderLogin(); }" 
-                class="relative z-[1000001] bg-gradient-to-r from-red-500 to-red-600 text-white border-none py-2.5 px-4 text-xs font-semibold rounded-md cursor-pointer w-full transition duration-200 shadow-lg shadow-red-500/20 hover:opacity-90 pointer-events-auto">
+                class="relative z-[1000001] bg-gradient-to-r from-red-500 to-red-600 text-white border-none py-3 px-7 text-sm font-semibold rounded-md cursor-pointer w-full transition duration-200 shadow-lg shadow-red-500/20 hover:opacity-90 pointer-events-auto">
                 Return to Security Gate
             </button>
         </div>
+    `;
+    document.body.appendChild(overlay);
+};
+// 📡 Global Pusher Linker
+window.initializePusherRealTime = function(studentNumber) {
+    if (!studentNumber) return;
+    
+    // Verify that the global Supabase client instance is available
+    if (!window.supabase) {
+        console.error("❌ Supabase client matrix is missing! Cannot establish real-time channel pipeline.");
+        return;
+    }
+    
+    // Safety check to ensure we don't spin up duplicate channel subscriptions on the same window lifecycle
+    if (window.currentPusherInstance) {
+        console.log("📡 Supabase Realtime instance already linked. Skipping duplicate subscription.");
+        return;
+    }
 
-        <!-- Desktop / PC Security Eviction Card (>= sm) -->
-        <div class="hidden sm:block relative z-[1000000] bg-gradient-to-br from-[#161c2a] to-[#0e121b] border border-red-500/30 shadow-2xl rounded-xl p-8 max-w-md w-[90%] text-center text-gray-100 pointer-events-auto">
+    console.log(`📡 Linking real-time database listener node for student: ${studentNumber}`);
+    
+    // Set up a native Supabase Realtime channel listening to table row updates directly
+    const channel = window.supabase
+        .channel(`student-updates-${studentNumber}`) // 🟩 Fixed: Clean, brief channel path string
+        .on(
+            'postgres_changes',
+            {
+                event: 'UPDATE',
+                schema: 'public',
+                table: 'authorized_students_registry', // 🟩 Fixed: Pointed to your real database table name
+                filter: `student_number=eq.${studentNumber}`
+            },
+            (payload) => {
+                const freshData = payload.new;
+                console.log("⚡ [Supabase Realtime Event Received]: Status shifted to:", freshData.payment_status);
+                
+                // 1. Sync cache structures with the fresh database row properties
+                if (window.currentUserSession) {
+                    window.currentUserSession.payment_status = freshData.payment_status;
+                    window.currentUserSession.payment_expiry = freshData.payment_expiry;
+                }
+                
+                const sessionData = sessionStorage.getItem('neural_link_active_session');
+                if (sessionData) {
+                    const parsed = JSON.parse(sessionData);
+                    parsed.payment_status = freshData.payment_status;
+                    parsed.payment_expiry = freshData.payment_expiry;
+                    sessionStorage.setItem('neural_link_active_session', JSON.stringify(parsed));
+                }
+
+                // 2. Clear out the payment overlay instantly
+                if (typeof window.openPaymentModal === 'function') {
+                    window.openPaymentModal(false);
+                }
+                
+                // 3. Re-render the dashboard components instantly to unlock restricted modules
+                if (typeof showDashboard === 'function') {
+                    showDashboard();
+                }
+            }
+        )
+        .subscribe((status) => {
+            if (status === 'SUBSCRIBED') {
+                console.log(`🟩 Supabase Realtime matrix synchronized for student channel: ${studentNumber}`);
+            }
+        });
+
+    // Cache the channel handle globally to match your existing validation checks and prevent resource leaks
+    window.currentPusherInstance = channel;
+};
+// Ensure the watchdog loop attaches automatically on DOM loading cycles
+document.addEventListener("DOMContentLoaded", () => {
+    startSessionWatchdog();
+});
+
+window.showSecurityEvictionModal = function() {
+    const overlay = document.createElement('div');
+    overlay.id = "security-eviction-overlay";
+    overlay.className = "fixed inset-0 w-screen h-screen bg-[#0a0e17]/85 backdrop-blur-md flex items-center justify-center font-sans z-[999999]";
+
+    overlay.innerHTML = `
+        <div class="relative z-[1000000] bg-gradient-to-br from-[#161c2a] to-[#0e121b] border border-red-500/30 shadow-2xl rounded-xl p-8 max-w-md w-[90%] text-center text-gray-100 pointer-events-auto">
             <div class="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-5 text-red-500 text-3xl">🛡️</div>
             <h3 class="m-0 mb-3 text-xl font-semibold tracking-tight">Security Session Intercept</h3>
             <p class="m-0 mb-1 text-xs uppercase text-gray-400 tracking-wider font-medium">Clinical Neural Link Management System</p>
@@ -4896,133 +4952,6 @@ window.publishLectureHandoutDocument = function() {
     assetReader.readAsDataURL(targetFile);
 };
 // 4. Real-time Live Notes Formatting Engine
-
-
-window.quitActiveQuizEngineSession = function() {
-    const modalOverlay = document.createElement('div');
-    modalOverlay.id = "custom-quiz-quit-modal";
-    modalOverlay.className = "fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200";
-
-    modalOverlay.innerHTML = `
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 max-w-md w-full mx-4 shadow-2xl shadow-purple-950/20 transform animate-in zoom-in-95 duration-200">
-            <div class="flex items-center space-x-3 mb-4">
-                <div class="p-2.5 bg-red-500/10 text-red-400 rounded-xl border border-red-500/20">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-                </div>
-                <h3 class="text-slate-200 text-sm font-black uppercase tracking-wider">Terminate Session?</h3>
-            </div>
-
-            <p class="text-slate-400 text-[11px] font-sans leading-relaxed mb-6">
-                Are you sure you want to terminate this assessment track session? All active <span class="text-purple-400 font-semibold">runtime progress</span> will be permanently discarded.
-            </p>
-
-            <div class="flex items-center justify-end space-x-3">
-                <button id="modal-cancel-quit" 
-                    class="px-4 py-2 bg-slate-800/60 hover:bg-slate-800 border border-slate-700/60 rounded-xl text-slate-300 text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer active:scale-95">
-                    Cancel
-                </button>
-                
-                <button id="modal-confirm-quit" 
-                    class="px-4 py-2 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-red-950/50 transition-all cursor-pointer active:scale-95">
-                    Terminate
-                </button>
-            </div>
-        </div>
-    `;
-
-    document.body.appendChild(modalOverlay);
-
-    document.getElementById('modal-cancel-quit').onclick = function() {
-        modalOverlay.remove();
-    };
-
-    document.getElementById('modal-confirm-quit').onclick = function() {
-        modalOverlay.remove();
-        
-        if (window.playedNeuralInsights) {
-            window.playedNeuralInsights.clear();
-        }
-
-        const isMobileDevice = window.innerWidth < 1024;
-
-        if (isMobileDevice) {
-            // 📱 DEDICATED MOBILE TERMINATION PIPELINE
-            const contentArea = document.getElementById('dashboard-content') || document.getElementById('app-viewport');
-            
-            // 1. Force hide sidebar entirely so it doesn't push into the mobile screen
-            const academicSidebar = document.getElementById('sidebar-container') || document.querySelector('aside, .academic-navigation-sidebar, [class*="sidebar"]');
-            if (academicSidebar) {
-                academicSidebar.style.setProperty('display', 'none', 'important');
-                academicSidebar.classList.add('hidden');
-            }
-
-            // 2. Clear full-width quiz overrides
-            if (contentArea) {
-                contentArea.style.width = '';
-                contentArea.style.maxWidth = '';
-                if (contentArea.parentElement) {
-                    contentArea.parentElement.style.gridTemplateColumns = '1fr';
-                    contentArea.parentElement.style.display = 'block';
-                }
-            }
-
-            // 3. Restore main navbar header
-            const mainPlatformHeader = document.querySelector('header') || document.getElementById('main-header') || document.querySelector('nav');
-            if (mainPlatformHeader) {
-                mainPlatformHeader.classList.remove('hidden');
-            }
-
-            window.activeQuizSession = null;
-
-            // 4. Force call assessment slots view directly for mobile
-            const activeKey = window.currentQuizStorageKey || 'ANATOMY';
-            if (typeof window.renderAssessmentsView === 'function') {
-                window.renderAssessmentsView(activeKey);
-            } else if (typeof window.renderCategoryAssessments === 'function') {
-                window.renderCategoryAssessments(activeKey);
-            } else {
-                const activeTab = document.querySelector(`[data-category="${activeKey}"]`) || document.querySelector('.category-tab.active');
-                if (activeTab) activeTab.click();
-            }
-
-        } else {
-            // 💻 DESKTOP TERMINATION PIPELINE (Unchanged)
-            const contentArea = document.getElementById('dashboard-content');
-            if (contentArea) {
-                contentArea.classList.remove('items-start', 'justify-start');
-                contentArea.classList.add('items-center', 'justify-center');
-                contentArea.style.width = '';
-                contentArea.style.maxWidth = '';
-            }
-
-            const mainPlatformHeader = document.querySelector('header') || document.getElementById('main-header') || document.querySelector('nav');
-            if (mainPlatformHeader) {
-                mainPlatformHeader.classList.remove('hidden');
-            }
-
-            const academicSidebar = document.getElementById('sidebar-container') || document.querySelector('aside, .academic-navigation-sidebar, [class*="sidebar"]');
-            if (academicSidebar) {
-                academicSidebar.style.removeProperty('display');
-                academicSidebar.classList.remove('hidden');
-                academicSidebar.style.display = 'flex';
-                academicSidebar.style.flexDirection = 'column';
-                academicSidebar.style.justifyContent = 'space-between';
-            }
-
-            const mainLayoutGrid = contentArea?.parentElement || document.querySelector('main')?.parentElement;
-            if (mainLayoutGrid) {
-                mainLayoutGrid.style.gridTemplateColumns = '';
-                mainLayoutGrid.style.display = '';
-            }
-
-            window.activeQuizSession = null;
-
-            if (typeof window.forceExitQuizViewUIMatrixShell === 'function') {
-                window.forceExitQuizViewUIMatrixShell();
-            }
-        }
-    };
-};
 // =========================================================
 // CLOSE WORKSPACE RESET: RETURN BACK TO THE SLOT MATRIX
 // =========================================================
@@ -5061,19 +4990,19 @@ window.renderTargetQuizBlueprintCards = function(examDataStructure, dynamicQuest
         'mbchb_2': ['Anatomy', 'Physiology', 'Biochemistry', 'Pathology', 'Therapeutics', 'Clinical Science', 'Laboratory Science', 'Diagnostics', 'Society and Medicine', 'Public Health'],
         'mbchb_3': ['Anatomy-(iii)', 'Physiology-(iii)', 'Biochemistry-(iii)', 'Pathology-(iii)', 'Therapeutics-(iii)', 'Clinical Science-(iii)', 'Laboratory Science-(iii)', 'Diagnostics-(iii)', 'Society and Medicine-(iii)', 'Public Health-(iii)'],
         
-        // Biomedical Science Tracks
+        // Biomedical Science Tracks (Aligned to 'biomedical')
         'biomedical_2': ['Introduction to Biomedical Science', 'Introduction to Human Anatomy', 'Introduction to Medical Physiology', 'Introduction to Medical Microbiology', 'General Biochemistry'],
         'biomedical_3': ['Society and Medicine-(ii)', 'Histology', 'Physiology-(ii)', 'Parasitology', 'Virology/Mycology', 'Biochemistry-(ii)', 'Molecular and Cell Biology', 'Bacteriology'],
         'biomedical_4': ['Public Health-(iv)', 'General and Systematic Pathology', 'Pharmacology, Therapeutics and Toxicology', 'Immunology', 'Medical Genetics', 'Biostatics', 'Haematology and blood Transfusion', 'Research and Methodology'],
         'biomedical_5': ['Skills in Laboratory Management', 'Medical Teaching Methodology', 'Cellular Pathology', 'Clinical Biochemistry', 'Research Project'],
         
-        // Public Health Tracks
+        // Public Health Tracks (Aligned to 'public-health')
         'public-health_2': ['Primary Health Care-(ii)', 'Microbiology-(ii)', 'Health Promotion-(ii)', 'Human Anatomy-(ii)', 'Human Physiology-(ii)', 'Environmental Health-(ii)'],
         'public-health_3': ['Psychology and Medicine', 'Epidemiology-(iii)', 'Food Technology and Hygiene-(iii)', 'Monitoring and Evaluation', 'Research and Biostatistics'],
         'public-health_4': ['Emerging Public Health Issues', 'Occupational Health and Ergonomics-(vi)', 'Food and Nutrition-(iv)', 'Research Project and Data Management-(iv)', 'Industrial Attachment'],
         'public-health_5': ['Global Health', 'Health Policies and Economics', 'Medical Parasitology-(v)', 'Health System, Management II and Health Promotion II', 'Basic Pharmacology and Toxicology-(v)'],
         
-        // Environmental Health Tracks
+        // Environmental Health Tracks (Aligned to 'environmental')
         'environmental_2': ['Principles of Building and Construction', 'Primary Health Care', 'Environmental Health', 'Microbiology', 'Human Anatomy', 'Human Physiology'],
         'environmental_3': ['Biostatistics and Research', 'Food Animal Anatomy and Slaughter Houses', 'Epidemiology', 'Food Technology and Hygiene', 'Building Development and Planning'],
         'environmental_4': ['Occupational Health and Ergonomics', 'Industrial Training', 'Food Animal Pathology and Meat Inspection', 'Food and Nutrition', 'Inspection of Premises and Reporting', 'Research Project and Data Management'],
@@ -5137,7 +5066,7 @@ window.renderTargetQuizBlueprintCards = function(examDataStructure, dynamicQuest
 
     const activeCourse = activeCourseClean;
 
-    // 🎯 KEY HARMONIZATION MATCH
+    // 🎯 THE PERFECT KEY HARMONIZATION MATCH
     const cleanSlot = activeSlot.toLowerCase().replace(/\s+/g, '');
     const storageKey = `assessment_${activeProg}_${finalYear}_${activeCourse}_${cleanSlot}`;
 
@@ -5145,9 +5074,9 @@ window.renderTargetQuizBlueprintCards = function(examDataStructure, dynamicQuest
     const buildInterfaceLayout = (quizCollectionArray) => {
         if (!quizCollectionArray || quizCollectionArray.length === 0) {
             portalContainer.innerHTML = `
-                <div class="text-center py-10 px-4 border border-dashed border-slate-800 rounded-2xl bg-slate-900/10">
-                    <p class="text-xs text-slate-400 uppercase tracking-wider font-semibold">No active assessment blueprints published to this slot workspace...</p>
-                    <p class="text-[9px] text-slate-600 font-mono mt-1 selection:bg-transparent break-all">Target Schema Identifier: ${storageKey}</p>
+                <div class="text-center py-10 border border-dashed border-slate-800 rounded-2xl bg-slate-900/10">
+                    <p class="text-xs text-slate-500 uppercase tracking-wider">No active assessment blueprints published to this slot workspace...</p>
+                    <p class="text-[9px] text-slate-600 font-mono mt-1 selection:bg-transparent">Target SQL Schema Scope Identifier: ${storageKey}</p>
                 </div>
             `;
             return;
@@ -5157,57 +5086,50 @@ window.renderTargetQuizBlueprintCards = function(examDataStructure, dynamicQuest
         const userRole = window.currentUserSession ? window.currentUserSession.role : 'STUDENT';
         const isAdmin = (userRole === 'ADMIN' || userRole === 'SUPER_ADMIN');
 
-        // Helper to format string into Title Case
-        const toTitleCase = (str) => {
-            return str.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
-        };
+        // 4. GENERATE CLEAN CLICKABLE COMPONENT ROWS
+        let completeHTMLOutput = "";
 
-       // 4. GENERATE CLEAN CLICKABLE COMPONENT ROWS
-let completeHTMLOutput = "";
+        quizCollectionArray.forEach((quizItem, dynamicIndex) => {
+            let rawTitleText = quizItem.quizTitle || quizItem.title || "ASSIGNED ASSESSMENT PAPER";
+            let cleanTitle = rawTitleText.toUpperCase();
+            if (!/^\d+/.test(cleanTitle)) {
+                const currentItemNumber = String(dynamicIndex + 1).padStart(2, '0');
+                cleanTitle = `${currentItemNumber}. ${cleanTitle}`;
+            }
 
-quizCollectionArray.forEach((quizItem, dynamicIndex) => {
-    let rawTitleText = quizItem.quizTitle || quizItem.title || "ASSIGNED ASSESSMENT PAPER";
-    
-    // Always convert to uppercase and ensure card numbering prefix
-    let cleanTitle = rawTitleText.toUpperCase().trim();
-    if (!/^\d+/.test(cleanTitle)) {
-        const currentItemNumber = String(dynamicIndex + 1).padStart(2, '0');
-        cleanTitle = `${currentItemNumber}. ${cleanTitle}`;
-    }
+            // Dynamically add visibility classes to delete module based on admin privileges
+            const hideClass = isAdmin ? "" : "hidden";
+            const inlineStyle = isAdmin ? "" : "style='display: none;'";
 
-    const hideClass = isAdmin ? "" : "hidden";
-    const inlineStyle = isAdmin ? "" : "style='display: none;'";
+            completeHTMLOutput += `
+                <div class="w-full flex items-center justify-between space-x-3 animate-in fade-in duration-200">
+                    <div onclick="window.launchTargetAssessmentInstance('${storageKey}', ${dynamicIndex})"
+                        class="flex items-center space-x-3 bg-slate-900/40 hover:bg-slate-800/60 border border-slate-800/80 hover:border-slate-700/80 rounded-xl p-3.5 w-full transition-all duration-200 cursor-pointer group active:scale-[0.99]">
+                        <div class="text-slate-500 group-hover:text-purple-400 transition-colors pl-1">
+                            <i data-lucide="file-text" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <span class="text-xs font-black text-slate-200 group-hover:text-white transition-colors uppercase tracking-wide selection:bg-transparent">
+                                ${cleanTitle}
+                            </span>
+                        </div>
+                    </div>
 
-    completeHTMLOutput += `
-        <div class="w-full flex items-center justify-between space-x-2 sm:space-x-3 animate-in fade-in duration-200">
-            <div onclick="window.launchTargetAssessmentInstance('${storageKey}', ${dynamicIndex})"
-                class="flex items-center space-x-3 sm:space-x-4 bg-[#050b18]/60 border border-slate-800/80 hover:border-purple-500/50 rounded-xl p-3 sm:p-3.5 w-full transition-all duration-200 cursor-pointer group active:scale-[0.99] shadow-sm">
-                <div class="text-slate-500 group-hover:text-purple-400 transition-colors pl-0.5 shrink-0">
-                    <i data-lucide="file-text" class="w-4 h-4 sm:w-4 sm:h-4"></i>
+                    <button onclick="window.purgeIndividualQuizSlotItem('${storageKey}', ${dynamicIndex})"
+                        class="${hideClass} p-3.5 bg-slate-900/40 border border-slate-800/80 hover:border-red-500/40 text-slate-500 hover:text-red-400 rounded-xl transition-all duration-200 flex items-center justify-center cursor-pointer group hover:bg-red-950/10"
+                        ${inlineStyle}
+                        title="Purge Specified Assessment Item">
+                        <i data-lucide="trash-2" class="w-4 h-4 transition-transform group-active:scale-90"></i>
+                    </button>
                 </div>
-                <div class="min-w-0 flex-1">
-                    <span class="text-xs font-bold text-slate-200 group-hover:text-white transition-colors uppercase tracking-wider selection:bg-transparent block truncate">
-                        ${cleanTitle}
-                    </span>
-                </div>
-                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-600 group-hover:text-purple-400 group-hover:translate-x-0.5 transition-all shrink-0"></i>
-            </div>
-
-            <button onclick="window.purgeIndividualQuizSlotItem('${storageKey}', ${dynamicIndex})"
-                class="${hideClass} p-3 sm:p-3.5 bg-[#050b18]/60 border border-slate-800/80 hover:border-red-500/40 text-slate-500 hover:text-red-400 rounded-xl transition-all duration-200 flex items-center justify-center cursor-pointer group hover:bg-red-950/10 shrink-0"
-                ${inlineStyle}
-                title="Purge Specified Assessment Item">
-                <i data-lucide="trash-2" class="w-4 h-4 transition-transform group-active:scale-90"></i>
-            </button>
-        </div>
-    `;
-});
+            `;
+        });
 
         portalContainer.innerHTML = completeHTMLOutput;
         if (window.lucide) window.lucide.createIcons();
     };
 
-    // Optimization check: direct cache loading
+    // Optimization check: If cache already holds data items from a deletion sequence, shortcut directly to layout build
     if (window.cachedQuizBlueprints && window.cachedQuizBlueprints[storageKey]) {
         buildInterfaceLayout(window.cachedQuizBlueprints[storageKey]);
         return;
@@ -5215,15 +5137,14 @@ quizCollectionArray.forEach((quizItem, dynamicIndex) => {
 
     console.log(`📡 Isolate Scanner active. Querying live PostgreSQL context records for: "${storageKey}"`);
 
-    // Loading State Spinner
+    // Loading/Warming Spinner Matrix state representation
     portalContainer.innerHTML = `
-        <div class="flex items-center justify-center space-x-2 py-10 font-mono text-[10px] text-slate-400 uppercase tracking-widest bg-slate-900/10 border border-slate-800/50 rounded-xl">
-            <i data-lucide="loader-2" class="w-4 h-4 animate-spin text-purple-400"></i>
-            <span>Synchronizing live records from PostgreSQL cluster...</span>
+        <div class="text-center py-10 font-mono text-[10px] text-slate-500 uppercase tracking-widest">
+            <span class="inline-block animate-spin mr-2">⏳</span> Synchronizing live records from PostgreSQL cluster...
         </div>
     `;
-    if (window.lucide) window.lucide.createIcons();
 
+    // Target dynamic note ID context (matches targetNoteId in compilation sequence)
     const targetNoteId = 1;
 
     // 3. RETRIEVE RE-BALANCED ARRAY DATA REPOSITORY DIRECTLY FROM PYTHON FASTAPI BACKEND
@@ -5235,6 +5156,7 @@ quizCollectionArray.forEach((quizItem, dynamicIndex) => {
         .then(databaseQuizzes => {
             let fetchedItems = Array.isArray(databaseQuizzes) ? databaseQuizzes : [databaseQuizzes];
 
+            // Map and parse stringified 'questions' objects on-the-fly back to standard JSON structures
             let parsedQuizzes = fetchedItems.map(dbItem => {
                 try {
                     const unfoldedQuestions = JSON.parse(dbItem.questions);
@@ -5249,18 +5171,20 @@ quizCollectionArray.forEach((quizItem, dynamicIndex) => {
                 }
             }).filter(Boolean);
 
+            // 🧼 SAFE REFACTOR COMPENSATOR LAYER: Strips out casing and trailing context indicators like -(iii)
             const normalizeCourseString = (str) => {
                 if (!str) return '';
                 return str.toLowerCase()
-                          .replace(/-\s*\([ivx\d+)]+\)/g, '')
-                          .replace(/[^a-z0-9\s]/g, '')
-                          .replace(/\s+/g, ' ')
+                          .replace(/-\s*\([ivx\d+)]+\)/g, '') // Strips things like -(iii), -(ii), -(iv)
+                          .replace(/[^a-z0-9\s]/g, '')        // Removes trailing punctuation/symbols
+                          .replace(/\s+/g, ' ')              // Collapses extra spacing
                           .trim();
             };
 
             const targetNormalized = normalizeCourseString(activeCourse);
-
-            // 🎯 STACKED FILTER LAYER: ORDERED BY PROGRAM → YEAR → COURSE → SLOT
+            // =========================================================================
+            // 🎯 FIXED STACKED FILTER LAYER: ORDERED BY PROGRAM → YEAR → COURSE → SLOT
+            // =========================================================================
             let quizCollectionArray = parsedQuizzes.filter(item => {
                 if (!item) return false;
 
@@ -5268,7 +5192,7 @@ quizCollectionArray.forEach((quizItem, dynamicIndex) => {
                 const itemProg = String(item.program || '').toLowerCase().trim();
                 if (itemProg && itemProg !== activeProg.toLowerCase().trim()) return false;
 
-                // 2️⃣ YEAR CHECK
+                // 2️⃣ YEAR CHECK (Enforces separation between Year 2 and Year 3)
                 const itemYear = String(item.year || '').replace(/\D/g, '').trim();
                 const targetYear = String(finalYear).replace(/\D/g, '').trim();
                 if (itemYear && itemYear !== targetYear) return false;
@@ -5284,7 +5208,7 @@ quizCollectionArray.forEach((quizItem, dynamicIndex) => {
                 return entryCourseNormalized.includes(targetNormalized) || targetNormalized.includes(entryCourseNormalized);
             });
 
-            // Runtime Cache Allocation
+            // 🛡️ RUNTIME MEMORY ALLOCATION: Cache values so down-stream click handlers still function seamlessly
             if (!window.cachedQuizBlueprints) window.cachedQuizBlueprints = {};
             window.cachedQuizBlueprints[storageKey] = quizCollectionArray;
 
@@ -5293,7 +5217,7 @@ quizCollectionArray.forEach((quizItem, dynamicIndex) => {
         .catch(err => {
             console.error("Critical database synchronization error:", err);
             portalContainer.innerHTML = `
-                <div class="text-center py-10 px-4 border border-red-900/40 rounded-2xl bg-red-950/10 text-red-400">
+                <div class="text-center py-10 border border-red-900/30 rounded-2xl bg-red-950/5 text-red-400">
                     <p class="text-xs font-black uppercase tracking-wider">Database Connection Refused</p>
                     <p class="text-[10px] opacity-70 font-mono mt-1">Unable to map repository row indices dynamically from target stream route.</p>
                 </div>
@@ -5936,3 +5860,4 @@ function parseQuestionCardsArray(questionNodes, isChoiceMatrixActive, extractedR
 
     return collectedQuestionsHeap;
 }
+
