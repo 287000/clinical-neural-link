@@ -1366,7 +1366,7 @@ window.renderLogin = function() {
                 <input type="password" id="login-student-number-mobile" placeholder="Student Number" required autocomplete="off"
                     class="w-full border px-3 py-2.5 pr-9 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-900/80 text-white border-slate-700/80 text-sm placeholder-slate-400 backdrop-blur-md transition">
 
-                <button type="button" onclick="window.toggleStudentNumberVisibility()"
+                <button type="button" onclick="window.toggleStudentNumberVisibility('mobile')"
                     class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white focus:outline-none p-1 transition"
                     aria-label="Toggle Student Number Visibility">
                     <span id="eye-icon-container-mobile">
@@ -1383,45 +1383,45 @@ window.renderLogin = function() {
     </div>
 </div>
 
-        <!-- Desktop / PC Login Modal Container (>= sm) -->
-        <div id="login-container" class="relative z-30 w-full hidden sm:flex justify-center animate-in fade-in zoom-in duration-700">
-            <div class="bg-slate-950/70 backdrop-blur-xl px-6 py-8 sm:p-12 rounded-3xl shadow-2xl w-[90%] sm:w-full max-w-md border border-slate-700/60 shadow-blue-950/80">
-                
-              <!-- Transparent blend logo directly fronting the card -->
-                <div class="flex justify-center mb-6">
-                    <img src="../assets/icons/cbu_logo.png" alt="CBU Logo" class="h-28 w-auto object-contain mix-blend-screen drop-shadow-2xl">
-                </div>
-                <div class="text-center mb-8">
-                    <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight uppercase">Access Portal</h1>
-                    <p class="text-[11px] font-bold text-blue-400 uppercase tracking-widest mt-1">Michael Chilufya Sata School of Medicine</p>
-                </div>
-                
-                <form id="login-form" class="flex flex-col">
-                    <input type="text" id="login-full-name" placeholder="Full Name" required autocomplete="off"
-                        class="border p-4 rounded-xl mb-5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-900/80 text-white border-slate-700/80 text-base placeholder-slate-400 backdrop-blur-md transition">
-                    
-                    <!-- Password-masked Student Number input with eye toggle button -->
-                    <div class="relative w-full mb-8">
-                        <input type="password" id="login-student-number" placeholder="Student Number" required autocomplete="off"
-                            class="w-full border p-4 pr-12 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-900/80 text-white border-slate-700/80 text-base placeholder-slate-400 backdrop-blur-md transition">
-                        
-                        <button type="button" onclick="window.toggleStudentNumberVisibility()" 
-                            class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white focus:outline-none p-1 transition"
-                            aria-label="Toggle Student Number Visibility">
-                            <span id="eye-icon-container">
-                                <i data-lucide="eye" class="w-5 h-5"></i>
-                            </span>
-                        </button>
-                    </div>
-                    
-                    <button type="submit"
-                        class="bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl py-4 shadow-lg shadow-blue-600/30 transition duration-200 text-lg cursor-pointer active:scale-[0.98]">
-                        Enter Portal
-                    </button>
-                </form>
-
-            </div>
+<!-- Desktop / PC Login Modal Container (>= sm) -->
+<div id="login-container" class="relative z-30 w-full hidden sm:flex justify-center animate-in fade-in zoom-in duration-700">
+    <div class="bg-slate-950/70 backdrop-blur-xl px-6 py-8 sm:p-12 rounded-3xl shadow-2xl w-[90%] sm:w-full max-w-md border border-slate-700/60 shadow-blue-950/80">
+        
+      <!-- Transparent blend logo directly fronting the card -->
+        <div class="flex justify-center mb-6">
+            <img src="../assets/icons/cbu_logo.png" alt="CBU Logo" class="h-28 w-auto object-contain mix-blend-screen drop-shadow-2xl">
         </div>
+        <div class="text-center mb-8">
+            <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight uppercase">Access Portal</h1>
+            <p class="text-[11px] font-bold text-blue-400 uppercase tracking-widest mt-1">Michael Chilufya Sata School of Medicine</p>
+        </div>
+        
+        <form id="login-form" class="flex flex-col">
+            <input type="text" id="login-full-name" placeholder="Full Name" required autocomplete="off"
+                class="border p-4 rounded-xl mb-5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-900/80 text-white border-slate-700/80 text-base placeholder-slate-400 backdrop-blur-md transition">
+            
+            <!-- Password-masked Student Number input with eye toggle button -->
+            <div class="relative w-full mb-8">
+                <input type="password" id="login-student-number" placeholder="Student Number" required autocomplete="off"
+                    class="w-full border p-4 pr-12 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-900/80 text-white border-slate-700/80 text-base placeholder-slate-400 backdrop-blur-md transition">
+                
+                <button type="button" onclick="window.toggleStudentNumberVisibility('desktop')" 
+                    class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white focus:outline-none p-1 transition"
+                    aria-label="Toggle Student Number Visibility">
+                    <span id="eye-icon-container">
+                        <i data-lucide="eye" class="w-5 h-5"></i>
+                    </span>
+                </button>
+            </div>
+            
+            <button type="submit"
+                class="bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl py-4 shadow-lg shadow-blue-600/30 transition duration-200 text-lg cursor-pointer active:scale-[0.98]">
+                Enter Portal
+            </button>
+        </form>
+
+    </div>
+</div>
     `;
 
     // Initialize Lucide icons
