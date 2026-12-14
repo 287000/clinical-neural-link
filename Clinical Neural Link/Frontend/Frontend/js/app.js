@@ -2119,93 +2119,176 @@ window.showDashboard = async function() {
         </main>
 
         <!-- PIN CONFIGURATION INTERFACE COMPONENT -->
-        <div id="pin-modal-overlay" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[99999] hidden flex items-center justify-center p-4">
-            <div class="bg-[#070e1e] border border-slate-800 rounded-2xl p-6 w-full max-w-sm space-y-4 shadow-2xl">
-                <div>
-                    <h3 class="text-white font-black text-xs uppercase tracking-widest">Setup Access Security Node</h3>
-                    <p class="text-slate-400 text-[11px] mt-1">Configure your permanent 4-digit token configuration parameter.</p>
-                </div>
-                <form onsubmit="submitSecurityPinToken(event)" class="space-y-3">
-                    <input type="password" id="modal-pin-input" inputmode="numeric" maxlength="4" pattern="\\d{4}" required placeholder="ENTER 4-DIGIT PIN" 
-                        class="w-full bg-slate-950/60 border border-slate-800 text-white rounded-xl p-3 text-center text-sm font-mono tracking-[0.5em] focus:outline-none focus:border-blue-500 text-slate-300">
-                    <input type="password" id="modal-pin-confirm" inputmode="numeric" maxlength="4" pattern="\\d{4}" required placeholder="CONFIRM 4-DIGIT PIN" 
-                        class="w-full bg-slate-950/60 border border-slate-800 text-white rounded-xl p-3 text-center text-sm font-mono tracking-[0.5em] focus:outline-none focus:border-blue-500 text-slate-300">
-                    <div class="flex space-x-2 pt-2">
-                        <button type="button" onclick="togglePinModal(false)" class="w-1/2 bg-slate-800/40 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white py-2 rounded-xl text-[10px] uppercase font-black tracking-wider transition-all cursor-pointer">Cancel</button>
-                        <button type="submit" class="w-1/2 bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-xl text-[10px] uppercase font-black tracking-wider transition-all shadow-lg shadow-blue-900/20 cursor-pointer">Save Pin</button>
-                    </div>
-                </form>
+<div id="pin-modal-overlay" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[99999] hidden flex items-center justify-center p-4">
+    <!-- Mobile PIN Card (< sm) -->
+    <div id="pin-modal-mobile" class="flex sm:hidden bg-[#070e1e] border border-slate-800 rounded-2xl p-4 w-full max-w-[268px] space-y-3 shadow-2xl">
+        <div class="w-full">
+            <h3 class="text-white font-black text-[11px] uppercase tracking-wider">Setup Access Security Node</h3>
+            <p class="text-slate-400 text-[10px] mt-1 leading-snug">Configure your permanent 4-digit token configuration parameter.</p>
+        </div>
+        <form onsubmit="submitSecurityPinToken(event)" class="w-full space-y-2.5">
+            <input type="password" id="modal-pin-input-mobile" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="4-DIGIT PIN"
+                class="w-full bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-2 text-center text-xs font-mono tracking-[0.35em] focus:outline-none focus:border-blue-500 text-slate-300">
+            <input type="password" id="modal-pin-confirm-mobile" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="CONFIRM PIN"
+                class="w-full bg-slate-950/60 border border-slate-800 rounded-xl px-3 py-2 text-center text-xs font-mono tracking-[0.35em] focus:outline-none focus:border-blue-500 text-slate-300">
+            <div class="flex space-x-2 pt-1.5">
+                <button type="button" onclick="togglePinModal(false)" class="w-1/2 bg-slate-800/40 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white py-2 rounded-xl text-[9px] uppercase font-black tracking-wider transition-all cursor-pointer">Cancel</button>
+                <button type="submit" class="w-1/2 bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-xl text-[9px] uppercase font-black tracking-wider transition-all shadow-lg shadow-blue-900/20 cursor-pointer">Save Pin</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Desktop / PC PIN Card (>= sm) -->
+    <div id="pin-modal-desktop" class="hidden sm:block bg-[#070e1e] border border-slate-800 rounded-2xl p-6 w-full max-w-sm space-y-4 shadow-2xl">
+        <div>
+            <h3 class="text-white font-black text-xs uppercase tracking-widest">Setup Access Security Node</h3>
+            <p class="text-slate-400 text-[11px] mt-1">Configure your permanent 4-digit token configuration parameter.</p>
+        </div>
+        <form onsubmit="submitSecurityPinToken(event)" class="space-y-3">
+            <input type="password" id="modal-pin-input" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="ENTER 4-DIGIT PIN"
+                class="w-full bg-slate-950/60 border border-slate-800 text-white rounded-xl p-3 text-center text-sm font-mono tracking-[0.5em] focus:outline-none focus:border-blue-500 text-slate-300">
+            <input type="password" id="modal-pin-confirm" inputmode="numeric" maxlength="4" pattern="\d{4}" required placeholder="CONFIRM 4-DIGIT PIN"
+                class="w-full bg-slate-950/60 border border-slate-800 text-white rounded-xl p-3 text-center text-sm font-mono tracking-[0.5em] focus:outline-none focus:border-blue-500 text-slate-300">
+            <div class="flex space-x-2 pt-2">
+                <button type="button" onclick="togglePinModal(false)" class="w-1/2 bg-slate-800/40 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white py-2 rounded-xl text-[10px] uppercase font-black tracking-wider transition-all cursor-pointer">Cancel</button>
+                <button type="submit" class="w-1/2 bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-xl text-[10px] uppercase font-black tracking-wider transition-all shadow-lg shadow-blue-900/20 cursor-pointer">Save Pin</button>
+            </div>
+        </form>
+    </div>
+</div>
+<!-- INTEGRATED MTN MOMO PAYMENT OVERLAY INTERFACE -->
+<div id="payment-modal-overlay" class="fixed inset-0 bg-black/70 backdrop-blur-md z-[99999] hidden flex items-center justify-center p-4">
+    <!-- Mobile Payment Card (< sm) -->
+    <form id="payment-form-mobile" onsubmit="return false;" class="flex sm:hidden flex-col bg-[#070e1e] border border-slate-800 rounded-2xl p-4 w-full max-w-[268px] space-y-3 shadow-2xl shadow-amber-950/10">
+        <div class="border-b border-slate-800/60 pb-2.5 space-y-1">
+            <span class="inline-block text-[8px] font-black text-rose-400 bg-rose-500/5 border border-rose-500/10 rounded uppercase tracking-widest px-1.5 py-0.5">
+                Access Restricted
+            </span>
+            <h3 class="text-white font-black text-xs uppercase tracking-wider pt-1">System Maintenance Contribution</h3>
+            <p class="text-slate-400 text-[10px] leading-snug">Unlock your premium academic registry modules by settling the mandatory node fee.</p>
+        </div>
+
+        <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl px-3 py-2.5 flex items-center justify-between font-mono">
+            <div>
+                <p class="text-[8px] text-slate-500 uppercase font-bold tracking-wider">Required Fee</p>
+                <p class="text-white text-sm font-black tracking-wide mt-0.5">
+                    K<span id="payment-amount-display-mobile">65.00</span>
+                </p>
+            </div>
+            <div class="text-right">
+                <p class="text-[8px] text-slate-500 uppercase font-bold tracking-wider">Gateway</p>
+                <span class="text-emerald-400 text-[9px] uppercase font-bold flex items-center justify-end mt-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse mr-1"></span> MTN Direct
+                </span>
             </div>
         </div>
 
-        <!-- INTEGRATED MTN MOMO PAYMENT OVERLAY INTERFACE -->
-        <div id="payment-modal-overlay" class="fixed inset-0 bg-black/70 backdrop-blur-md z-[99999] hidden flex items-center justify-center p-4">
-            <form onsubmit="return false;" class="bg-[#070e1e] border border-slate-800 rounded-2xl p-6 w-full max-w-md space-y-5 shadow-2xl shadow-amber-950/10">
-                <div class="flex items-start justify-between border-b border-slate-800/60 pb-3">
-                    <div class="space-y-1">
-                        <span class="text-[9px] font-black text-rose-400 bg-rose-500/5 border border-rose-500/10 rounded uppercase tracking-widest px-1.5 py-0.5">
-                            Access Restricted
-                        </span>
-                        <h3 class="text-white font-black text-sm uppercase tracking-wider mt-2">System Maintenance Contribution</h3>
-                        <p class="text-slate-400 text-[11px]">Unlock your premium academic registry modules by settling the mandatory node fee.</p>
-                    </div>
-                </div>
+        <div class="space-y-2.5">
+            <div>
+                <label class="block text-[9px] text-slate-400 uppercase font-bold tracking-wider mb-1">
+                    Mobile Wallet Provider
+                </label>
+                <input type="hidden" name="momo_provider" value="MTN_MOMO" />
 
-                <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between font-mono">
-                    <div>
-                        <p class="text-[9px] text-slate-500 uppercase font-bold tracking-wider">Required Contribution</p>
-                        <p class="text-white text-lg font-black tracking-wide mt-0.5">
-                            K<span id="payment-amount-display">65.00</span>
-                        </p>
-                    </div>
-                    <div class="text-right">
-                        <p class="text-[9px] text-slate-500 uppercase font-bold tracking-wider">Gateway Status</p>
-                        <span class="text-emerald-400 text-[10px] uppercase font-bold flex items-center justify-end space-x-1 mt-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse mr-1"></span> MTN MoMo Direct
-                        </span>
-                    </div>
+                <div class="bg-amber-600/10 border border-amber-500/30 rounded-xl py-2 px-3 flex items-center justify-between">
+                    <span class="text-amber-400 font-black text-[10px] tracking-wider flex items-center">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400 mr-1.5"></span> MTN MOMO
+                    </span>
+                    <span class="text-[8px] text-amber-300/60 uppercase font-mono">Direct Push</span>
                 </div>
+            </div>
 
-                <div class="space-y-3 pt-1">
-                    <div>
-                        <label class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1.5">
-                            Mobile Wallet Provider
-                        </label>
-                        <input type="hidden" name="momo_provider" value="MTN_MOMO" />
-                        
-                        <div class="bg-amber-600/10 border border-amber-500/30 rounded-xl py-2.5 px-4 flex items-center justify-between">
-                            <span class="text-amber-400 font-black text-xs tracking-wider flex items-center">
-                                <span class="w-2 h-2 rounded-full bg-amber-400 mr-2"></span> MTN MOBILE MONEY
-                            </span>
-                            <span class="text-[9px] text-amber-300/60 uppercase font-mono">Direct Push</span>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label for="momo-phone-number" class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1.5">
-                            MTN Mobile Phone Number
-                        </label>
-                        <div class="relative">
-                            <input type="tel" id="momo-phone-number" placeholder="096XXXXXXX or 076XXXXXXX"
-                                class="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-4 py-2.5 text-white font-mono text-xs placeholder:text-slate-600 outline-none transition-all" />
-                        </div>
-                    </div>
-                </div>
-
-                <div class="space-y-2 pt-2">
-                    <button id="pay-now-btn" type="button" onclick="window.initiateSparcoPayment(event)" 
-                        class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 py-3 rounded-xl text-[10px] uppercase font-black tracking-widest transition-all shadow-lg shadow-amber-500/10 cursor-pointer flex items-center justify-center space-x-2">
-                        <i data-lucide="smartphone" class="w-4 h-4"></i>
-                        <span id="pay-btn-label">Initiate Mobile Money Prompt</span>
-                    </button>
-                    
-                    <button type="button" onclick="window.openPaymentModal(false)" 
-                        class="w-full bg-slate-800/40 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white py-2.5 rounded-xl text-[10px] uppercase font-black tracking-wider transition-all cursor-pointer">
-                        Return to Node Dashboard
-                    </button>
-                </div>
-            </form>
+            <div>
+                <label for="momo-phone-number-mobile" class="block text-[9px] text-slate-400 uppercase font-bold tracking-wider mb-1">
+                    MTN Mobile Phone Number
+                </label>
+                <input type="tel" id="momo-phone-number-mobile" placeholder="096XXXXXXX or 076XXXXXXX"
+                    class="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-3 py-2 text-white font-mono text-[11px] placeholder:text-slate-600 outline-none transition-all" />
+            </div>
         </div>
+
+        <div class="space-y-1.5 pt-1">
+            <button id="pay-now-btn-mobile" type="button" onclick="window.initiateSparcoPayment(event)"
+                class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 py-2.5 rounded-xl text-[9px] uppercase font-black tracking-wider transition-all shadow-lg shadow-amber-500/10 cursor-pointer flex items-center justify-center space-x-1.5">
+                <i data-lucide="smartphone" class="w-3.5 h-3.5 shrink-0"></i>
+                <span id="pay-btn-label-mobile">Initiate MoMo Prompt</span>
+            </button>
+
+            <button type="button" onclick="window.openPaymentModal(false)"
+                class="w-full bg-slate-800/40 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white py-2 rounded-xl text-[9px] uppercase font-black tracking-wider transition-all cursor-pointer">
+                Return to Dashboard
+            </button>
+        </div>
+    </form>
+
+    <!-- Desktop / PC Payment Card (>= sm) -->
+    <form onsubmit="return false;" class="hidden sm:block bg-[#070e1e] border border-slate-800 rounded-2xl p-6 w-full max-w-md space-y-5 shadow-2xl shadow-amber-950/10">
+        <div class="flex items-start justify-between border-b border-slate-800/60 pb-3">
+            <div class="space-y-1">
+                <span class="text-[9px] font-black text-rose-400 bg-rose-500/5 border border-rose-500/10 rounded uppercase tracking-widest px-1.5 py-0.5">
+                    Access Restricted
+                </span>
+                <h3 class="text-white font-black text-sm uppercase tracking-wider mt-2">System Maintenance Contribution</h3>
+                <p class="text-slate-400 text-[11px]">Unlock your premium academic registry modules by settling the mandatory node fee.</p>
+            </div>
+        </div>
+
+        <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between font-mono">
+            <div>
+                <p class="text-[9px] text-slate-500 uppercase font-bold tracking-wider">Required Contribution</p>
+                <p class="text-white text-lg font-black tracking-wide mt-0.5">
+                    K<span id="payment-amount-display">65.00</span>
+                </p>
+            </div>
+            <div class="text-right">
+                <p class="text-[9px] text-slate-500 uppercase font-bold tracking-wider">Gateway Status</p>
+                <span class="text-emerald-400 text-[10px] uppercase font-bold flex items-center justify-end space-x-1 mt-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse mr-1"></span> MTN MoMo Direct
+                </span>
+            </div>
+        </div>
+
+        <div class="space-y-3 pt-1">
+            <div>
+                <label class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1.5">
+                    Mobile Wallet Provider
+                </label>
+                <input type="hidden" name="momo_provider" value="MTN_MOMO" />
+                
+                <div class="bg-amber-600/10 border border-amber-500/30 rounded-xl py-2.5 px-4 flex items-center justify-between">
+                    <span class="text-amber-400 font-black text-xs tracking-wider flex items-center">
+                        <span class="w-2 h-2 rounded-full bg-amber-400 mr-2"></span> MTN MOBILE MONEY
+                    </span>
+                    <span class="text-[9px] text-amber-300/60 uppercase font-mono">Direct Push</span>
+                </div>
+            </div>
+
+            <div>
+                <label for="momo-phone-number" class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1.5">
+                    MTN Mobile Phone Number
+                </label>
+                <div class="relative">
+                    <input type="tel" id="momo-phone-number" placeholder="096XXXXXXX or 076XXXXXXX"
+                        class="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-4 py-2.5 text-white font-mono text-xs placeholder:text-slate-600 outline-none transition-all" />
+                </div>
+            </div>
+        </div>
+
+        <div class="space-y-2 pt-2">
+            <button id="pay-now-btn" type="button" onclick="window.initiateSparcoPayment(event)" 
+                class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 py-3 rounded-xl text-[10px] uppercase font-black tracking-widest transition-all shadow-lg shadow-amber-500/10 cursor-pointer flex items-center justify-center space-x-2">
+                <i data-lucide="smartphone" class="w-4 h-4"></i>
+                <span id="pay-btn-label">Initiate Mobile Money Prompt</span>
+            </button>
+            
+            <button type="button" onclick="window.openPaymentModal(false)" 
+                class="w-full bg-slate-800/40 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white py-2.5 rounded-xl text-[10px] uppercase font-black tracking-wider transition-all cursor-pointer">
+                Return to Node Dashboard
+            </button>
+        </div>
+    </form>
+</div>
+      
     `;
 
     if (window.lucide) lucide.createIcons();
@@ -2631,10 +2714,27 @@ document.addEventListener("DOMContentLoaded", () => {
 window.showSecurityEvictionModal = function() {
     const overlay = document.createElement('div');
     overlay.id = "security-eviction-overlay";
-    overlay.className = "fixed inset-0 w-screen h-screen bg-[#0a0e17]/85 backdrop-blur-md flex items-center justify-center font-sans z-[999999]";
+    overlay.className = "fixed inset-0 w-screen h-screen bg-[#0a0e17]/85 backdrop-blur-md flex items-center justify-center p-4 font-sans z-[999999]";
 
     overlay.innerHTML = `
-        <div class="relative z-[1000000] bg-gradient-to-br from-[#161c2a] to-[#0e121b] border border-red-500/30 shadow-2xl rounded-xl p-8 max-w-md w-[90%] text-center text-gray-100 pointer-events-auto">
+        <!-- Mobile Security Eviction Card (< sm) -->
+        <div class="block sm:hidden relative z-[1000000] bg-gradient-to-br from-[#161c2a] to-[#0e121b] border border-red-500/30 shadow-2xl rounded-xl p-4 max-w-[268px] w-full text-center text-gray-100 pointer-events-auto">
+            <div class="w-11 h-11 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-3 text-red-500 text-xl">🛡️</div>
+            <h3 class="m-0 mb-1.5 text-base font-semibold tracking-tight">Security Session Intercept</h3>
+            <p class="m-0 mb-1 text-[10px] uppercase text-gray-400 tracking-wider font-medium leading-snug">Clinical Neural Link Management System</p>
+            <hr class="border-0 border-t border-white/10 my-3">
+            <p class="m-0 mb-4 text-xs leading-relaxed text-gray-300 text-left">
+                This system terminal has been securely disconnected. The central identity engine detected that this student account successfully established an active session on an alternative hardware profile or secondary browser node.
+            </p>
+            <button type="button" 
+                onclick="document.getElementById('security-eviction-overlay').remove(); if(typeof window.renderLogin === 'function') { window.renderLogin(); }" 
+                class="relative z-[1000001] bg-gradient-to-r from-red-500 to-red-600 text-white border-none py-2.5 px-4 text-xs font-semibold rounded-md cursor-pointer w-full transition duration-200 shadow-lg shadow-red-500/20 hover:opacity-90 pointer-events-auto">
+                Return to Security Gate
+            </button>
+        </div>
+
+        <!-- Desktop / PC Security Eviction Card (>= sm) -->
+        <div class="hidden sm:block relative z-[1000000] bg-gradient-to-br from-[#161c2a] to-[#0e121b] border border-red-500/30 shadow-2xl rounded-xl p-8 max-w-md w-[90%] text-center text-gray-100 pointer-events-auto">
             <div class="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mx-auto mb-5 text-red-500 text-3xl">🛡️</div>
             <h3 class="m-0 mb-3 text-xl font-semibold tracking-tight">Security Session Intercept</h3>
             <p class="m-0 mb-1 text-xs uppercase text-gray-400 tracking-wider font-medium">Clinical Neural Link Management System</p>
