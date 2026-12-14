@@ -1327,10 +1327,10 @@ window.renderLogin = function() {
 
     // 3. Fullscreen flex layout
     viewport.className = "w-full h-full min-h-screen relative overflow-hidden flex items-center justify-center p-4 sm:p-6 bg-[#050b18]";
-    
+
     // Generate slideshow layer elements
-    const images = window.CAMPUS_IMAGES && window.CAMPUS_IMAGES.length > 0 
-        ? window.CAMPUS_IMAGES 
+    const images = window.CAMPUS_IMAGES && window.CAMPUS_IMAGES.length > 0
+        ? window.CAMPUS_IMAGES
         : ['../assets/icons/cbu_som_1.jpg'];
 
     const bgLayersHtml = images.map((imgUrl, index) => `
@@ -1347,8 +1347,44 @@ window.renderLogin = function() {
             <div class="absolute inset-0 z-20 bg-slate-950/35 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/50"></div>
         </div>
 
-        <!-- Glassmorphic Transparent Login Modal Container -->
-        <div id="login-container" class="relative z-30 w-full flex justify-center animate-in fade-in zoom-in duration-700">
+        <!-- Mobile Login Modal Container (< sm) -->
+        <div id="login-container-mobile" class="relative z-30 w-full flex sm:hidden justify-center animate-in fade-in zoom-in duration-700">
+            <div class="bg-slate-950/70 backdrop-blur-xl px-5 py-6 rounded-2xl shadow-2xl w-full max-w-[330px] border border-slate-700/60 shadow-blue-950/80">
+                <div class="flex justify-center mb-3.5">
+                    <img src="../assets/icons/cbu_logo.png" alt="CBU Logo" class="h-16 w-auto object-contain mix-blend-screen drop-shadow-2xl">
+                </div>
+                <div class="text-center mb-5">
+                    <h1 class="text-xl font-black text-white tracking-tight uppercase">Access Portal</h1>
+                    <p class="text-[9px] font-bold text-blue-400 uppercase tracking-wider mt-1 leading-snug">Michael Chilufya Sata School of Medicine</p>
+                </div>
+
+                <form id="login-form-mobile" class="flex flex-col">
+                    <input type="text" id="login-full-name-mobile" placeholder="Full Name" required autocomplete="off"
+                        class="border px-3.5 py-2.5 rounded-xl mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-900/80 text-white border-slate-700/80 text-sm placeholder-slate-400 backdrop-blur-md transition">
+
+                    <div class="relative w-full mb-5">
+                        <input type="password" id="login-student-number-mobile" placeholder="Student Number" required autocomplete="off"
+                            class="w-full border px-3.5 py-2.5 pr-10 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-900/80 text-white border-slate-700/80 text-sm placeholder-slate-400 backdrop-blur-md transition">
+
+                        <button type="button" onclick="window.toggleStudentNumberVisibility()"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white focus:outline-none p-1 transition"
+                            aria-label="Toggle Student Number Visibility">
+                            <span id="eye-icon-container-mobile">
+                                <i data-lucide="eye" class="w-4 h-4"></i>
+                            </span>
+                        </button>
+                    </div>
+
+                    <button type="submit"
+                        class="bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl py-2.5 shadow-lg shadow-blue-600/30 transition duration-200 text-sm cursor-pointer active:scale-[0.98]">
+                        Enter Portal
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Desktop / PC Login Modal Container (>= sm) -->
+        <div id="login-container" class="relative z-30 w-full hidden sm:flex justify-center animate-in fade-in zoom-in duration-700">
             <div class="bg-slate-950/70 backdrop-blur-xl px-6 py-8 sm:p-12 rounded-3xl shadow-2xl w-[90%] sm:w-full max-w-md border border-slate-700/60 shadow-blue-950/80">
                 
               <!-- Transparent blend logo directly fronting the card -->
@@ -1415,16 +1451,41 @@ window.renderLogin = function() {
         }, 7000); // 7 seconds interval
     }
 
-    // Bind form submission
-    const loginForm = document.getElementById('login-form');
-    if (loginForm) {
-        loginForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            if (typeof window.handlePortalLogin === 'function') {
-                window.handlePortalLogin();
-            }
-        });
+    // Keep mobile & desktop inputs mirrored so window.handlePortalLogin() always reads the latest values
+    const desktopName = document.getElementById('login-full-name');
+    const mobileName = document.getElementById('login-full-name-mobile');
+    const desktopStudentNo = document.getElementById('login-student-number');
+    const mobileStudentNo = document.getElementById('login-student-number-mobile');
+
+    if (desktopName && mobileName) {
+        desktopName.addEventListener('input', () => { mobileName.value = desktopName.value; });
+        mobileName.addEventListener('input', () => { desktopName.value = mobileName.value; });
     }
+    if (desktopStudentNo && mobileStudentNo) {
+        desktopStudentNo.addEventListener('input', () => { mobileStudentNo.value = desktopStudentNo.value; });
+        mobileStudentNo.addEventListener('input', () => { desktopStudentNo.value = mobileStudentNo.value; });
+    }
+
+    // Bind form submission for both mobile and desktop forms
+    ['login-form', 'login-form-mobile'].forEach((formId) => {
+        const formEl = document.getElementById(formId);
+        if (formEl) {
+            formEl.addEventListener('submit', function(e) {
+                e.preventDefault();
+                if (desktopName && mobileName) {
+                    if (formId === 'login-form-mobile') desktopName.value = mobileName.value;
+                    else mobileName.value = desktopName.value;
+                }
+                if (desktopStudentNo && mobileStudentNo) {
+                    if (formId === 'login-form-mobile') desktopStudentNo.value = mobileStudentNo.value;
+                    else mobileStudentNo.value = desktopStudentNo.value;
+                }
+                if (typeof window.handlePortalLogin === 'function') {
+                    window.handlePortalLogin();
+                }
+            });
+        }
+    });
 };
 // ==========================================
 // 🔔 ADVANCED DYNAMIC TOAST NOTIFICATION ENGINE
