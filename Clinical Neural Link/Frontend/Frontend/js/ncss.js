@@ -1347,9 +1347,9 @@ window.renderLogin = function() {
             <div class="absolute inset-0 z-20 bg-slate-950/35 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/50"></div>
         </div>
 
-       <!-- Mobile Login Modal Container (< sm) -->
+     <!-- Mobile Login Modal Container (< sm) -->
 <div id="login-container-mobile" class="relative z-30 w-full flex sm:hidden justify-center animate-in fade-in zoom-in duration-700">
-    <div class="bg-slate-950/70 backdrop-blur-xl px-4 py-6 rounded-2xl shadow-2xl w-full max-w-[292px] border border-slate-700/60 shadow-blue-950/80">
+    <div class="bg-slate-950/70 backdrop-blur-xl px-4 py-6 rounded-2xl shadow-2xl w-full max-w-[268px] border border-slate-700/60 shadow-blue-950/80">
         <div class="flex justify-center mb-3.5">
             <img src="../assets/icons/cbu_logo.png" alt="CBU Logo" class="h-16 w-auto object-contain mix-blend-screen drop-shadow-2xl">
         </div>
