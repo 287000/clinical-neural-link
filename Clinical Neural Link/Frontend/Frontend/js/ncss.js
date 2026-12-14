@@ -1269,17 +1269,20 @@ window.handleRegisterNewStudent = async function(event) {
 
 // 🟢 Explicitly attach to the window object to resolve the cross-file reference error
 // Toggle student number visibility between masked dots and clear text
-window.toggleStudentNumberVisibility = function() {
-    const input = document.getElementById('login-student-number');
-    const eyeIconContainer = document.getElementById('eye-icon-container');
+window.toggleStudentNumberVisibility = function(target) {
+    const isMobile = target === 'mobile' || (!target && window.innerWidth < 640);
+    const input = document.getElementById(isMobile ? 'login-student-number-mobile' : 'login-student-number');
+    const eyeIconContainer = document.getElementById(isMobile ? 'eye-icon-container-mobile' : 'eye-icon-container');
     if (!input || !eyeIconContainer) return;
+
+    const iconClass = isMobile ? 'w-4 h-4' : 'w-6 h-6';
 
     if (input.type === 'password') {
         input.type = 'text';
-        eyeIconContainer.innerHTML = `<i data-lucide="eye-off" class="w-6 h-6"></i>`;
+        eyeIconContainer.innerHTML = `<i data-lucide="eye-off" class="${iconClass}"></i>`;
     } else {
         input.type = 'password';
-        eyeIconContainer.innerHTML = `<i data-lucide="eye" class="w-6 h-6"></i>`;
+        eyeIconContainer.innerHTML = `<i data-lucide="eye" class="${iconClass}"></i>`;
     }
 
     if (window.lucide) {
