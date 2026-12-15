@@ -2138,74 +2138,76 @@ window.showDashboard = async function() {
             </div>
         </div>
 
-        <!-- INTEGRATED MTN MOMO PAYMENT OVERLAY INTERFACE -->
-        <div id="payment-modal-overlay" class="fixed inset-0 bg-black/70 backdrop-blur-md z-[99999] hidden flex items-center justify-center p-4">
-            <form onsubmit="return false;" class="bg-[#070e1e] border border-slate-800 rounded-2xl p-6 w-full max-w-md space-y-5 shadow-2xl shadow-amber-950/10">
-                <div class="flex items-start justify-between border-b border-slate-800/60 pb-3">
-                    <div class="space-y-1">
-                        <span class="text-[9px] font-black text-rose-400 bg-rose-500/5 border border-rose-500/10 rounded uppercase tracking-widest px-1.5 py-0.5">
-                            Access Restricted
-                        </span>
-                        <h3 class="text-white font-black text-sm uppercase tracking-wider mt-2">System Maintenance Contribution</h3>
-                        <p class="text-slate-400 text-[11px]">Unlock your premium academic registry modules by settling the mandatory node fee.</p>
-                    </div>
-                </div>
-
-                <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between font-mono">
-                    <div>
-                        <p class="text-[9px] text-slate-500 uppercase font-bold tracking-wider">Required Contribution</p>
-                        <p class="text-white text-lg font-black tracking-wide mt-0.5">
-                            K<span id="payment-amount-display">65.00</span>
-                        </p>
-                    </div>
-                    <div class="text-right">
-                        <p class="text-[9px] text-slate-500 uppercase font-bold tracking-wider">Gateway Status</p>
-                        <span class="text-emerald-400 text-[10px] uppercase font-bold flex items-center justify-end space-x-1 mt-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse mr-1"></span> MTN MoMo Direct
-                        </span>
-                    </div>
-                </div>
-
-                <div class="space-y-3 pt-1">
-                    <div>
-                        <label class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1.5">
-                            Mobile Wallet Provider
-                        </label>
-                        <input type="hidden" name="momo_provider" value="MTN_MOMO" />
-                        
-                        <div class="bg-amber-600/10 border border-amber-500/30 rounded-xl py-2.5 px-4 flex items-center justify-between">
-                            <span class="text-amber-400 font-black text-xs tracking-wider flex items-center">
-                                <span class="w-2 h-2 rounded-full bg-amber-400 mr-2"></span> MTN MOBILE MONEY
-                            </span>
-                            <span class="text-[9px] text-amber-300/60 uppercase font-mono">Direct Push</span>
-                        </div>
-                    </div>
-
-                    <div>
-                        <label for="momo-phone-number" class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1.5">
-                            MTN Mobile Phone Number
-                        </label>
-                        <div class="relative">
-                            <input type="tel" id="momo-phone-number" placeholder="096XXXXXXX or 076XXXXXXX"
-                                class="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-4 py-2.5 text-white font-mono text-xs placeholder:text-slate-600 outline-none transition-all" />
-                        </div>
-                    </div>
-                </div>
-
-                <div class="space-y-2 pt-2">
-                    <button id="pay-now-btn" type="button" onclick="window.initiateSparcoPayment(event)" 
-                        class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 py-3 rounded-xl text-[10px] uppercase font-black tracking-widest transition-all shadow-lg shadow-amber-500/10 cursor-pointer flex items-center justify-center space-x-2">
-                        <i data-lucide="smartphone" class="w-4 h-4"></i>
-                        <span id="pay-btn-label">Initiate Mobile Money Prompt</span>
-                    </button>
-                    
-                    <button type="button" onclick="window.openPaymentModal(false)" 
-                        class="w-full bg-slate-800/40 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white py-2.5 rounded-xl text-[10px] uppercase font-black tracking-wider transition-all cursor-pointer">
-                        Return to Node Dashboard
-                    </button>
-                </div>
-            </form>
+       <!-- INTEGRATED LENCO MOBILE MONEY PAYMENT OVERLAY INTERFACE -->
+<div id="payment-modal-overlay" class="fixed inset-0 bg-black/70 backdrop-blur-md z-[99999] hidden flex items-center justify-center p-4">
+    <form onsubmit="return false;" class="bg-[#070e1e] border border-slate-800 rounded-2xl p-6 w-full max-w-md space-y-5 shadow-2xl shadow-amber-950/10">
+        <div class="flex items-start justify-between border-b border-slate-800/60 pb-3">
+            <div class="space-y-1">
+                <span class="text-[9px] font-black text-rose-400 bg-rose-500/5 border border-rose-500/10 rounded uppercase tracking-widest px-1.5 py-0.5">
+                    Access Restricted
+                </span>
+                <h3 class="text-white font-black text-sm uppercase tracking-wider mt-2">System Maintenance Contribution</h3>
+                <p class="text-slate-400 text-[11px]">Unlock your premium academic registry modules by settling the mandatory node fee.</p>
+            </div>
         </div>
+
+        <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between font-mono">
+            <div>
+                <p class="text-[9px] text-slate-500 uppercase font-bold tracking-wider">Required Contribution</p>
+                <p class="text-white text-lg font-black tracking-wide mt-0.5">
+                    K<span id="payment-amount-display">65.00</span>
+                </p>
+            </div>
+            <div class="text-right">
+                <p class="text-[9px] text-slate-500 uppercase font-bold tracking-wider">Gateway Status</p>
+                <span class="text-emerald-400 text-[10px] uppercase font-bold flex items-center justify-end space-x-1 mt-1">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse mr-1"></span> Lenco Gateway
+                </span>
+            </div>
+        </div>
+
+        <div class="space-y-3 pt-1">
+            <div>
+                <label for="lenco-wallet-provider" class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1.5">
+                    Mobile Wallet Network
+                </label>
+                <select id="lenco-wallet-provider" name="lenco_provider"
+                    class="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-4 py-2.5 text-white font-mono text-xs outline-none transition-all cursor-pointer">
+                    <option value="mtn" selected>MTN MOBILE MONEY (096 / 076)</option>
+                    <option value="airtel">AIRTEL MONEY (097 / 077)</option>
+                    <option value="zamtel">ZAMTEL KWACHA (095 / 075)</option>
+                </select>
+                <p class="text-[10px] text-amber-300/70 font-mono mt-1.5">
+                    Supports MTN, Airtel & Zamtel push prompts via Lenco
+                </p>
+            </div>
+
+            <div>
+                <label for="momo-phone-number" class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1.5">
+                    Mobile Money Phone Number
+                </label>
+                <div class="relative">
+                    <input type="tel" id="momo-phone-number" placeholder="096 / 097 / 095 XXXXXXX"
+                        class="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-4 py-2.5 text-white font-mono text-xs placeholder:text-slate-600 outline-none transition-all" />
+                </div>
+            </div>
+        </div>
+
+        <div class="space-y-2 pt-2">
+            <button id="pay-now-btn" type="button" onclick="window.initiateLencoPayment(event)"
+                class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 py-3 rounded-xl text-[10px] uppercase font-black tracking-widest transition-all shadow-lg shadow-amber-500/10 cursor-pointer flex items-center justify-center space-x-2">
+                <i data-lucide="smartphone" class="w-4 h-4"></i>
+                <span id="pay-btn-label">Initiate Mobile Money Prompt</span>
+            </button>
+
+            <button type="button" onclick="window.openPaymentModal(false)"
+                class="w-full bg-slate-800/40 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white py-2.5 rounded-xl text-[10px] uppercase font-black tracking-wider transition-all cursor-pointer">
+                Return to Node Dashboard
+            </button>
+        </div>
+    </form>
+</div>
+
     `;
 
     if (window.lucide) lucide.createIcons();
