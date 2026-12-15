@@ -2495,63 +2495,91 @@ window.selectLencoNetwork = function(network) {
     const providerInput = document.getElementById('lenco-wallet-provider');
     const payBtn = document.getElementById('pay-now-btn');
     const phoneInput = document.getElementById('momo-phone-number');
+    const modal = document.getElementById('payment-modal-overlay');
 
-    if (providerInput) {
+    if (providerInput && providerInput.value !== selected) {
         providerInput.value = selected;
     }
 
-    const cardThemes = {
-        mtn: {
-            active: 'rounded-xl py-2.5 px-2 border border-amber-400 bg-amber-500/15 text-amber-300 font-mono text-center transition-all cursor-pointer shadow-md shadow-amber-500/10',
-            inactive: 'rounded-xl py-2.5 px-2 border border-slate-800 bg-slate-950/80 text-slate-400 hover:border-amber-500/50 hover:text-amber-300 font-mono text-center transition-all cursor-pointer',
-            btn: 'w-full bg-amber-500 hover:bg-amber-400 text-slate-950 py-3 rounded-xl text-[10px] uppercase font-black tracking-widest transition-all shadow-lg shadow-amber-500/20 cursor-pointer flex items-center justify-center space-x-2',
-            inputFocus: 'w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-4 py-2.5 text-white font-mono text-xs placeholder:text-slate-600 outline-none transition-all',
-            placeholder: '096XXXXXXX or 076XXXXXXX'
-        },
-        airtel: {
-            active: 'rounded-xl py-2.5 px-2 border border-red-500 bg-red-500/15 text-red-300 font-mono text-center transition-all cursor-pointer shadow-md shadow-red-500/10',
-            inactive: 'rounded-xl py-2.5 px-2 border border-slate-800 bg-slate-950/80 text-slate-400 hover:border-red-500/50 hover:text-red-300 font-mono text-center transition-all cursor-pointer',
-            btn: 'w-full bg-red-600 hover:bg-red-500 text-white py-3 rounded-xl text-[10px] uppercase font-black tracking-widest transition-all shadow-lg shadow-red-600/20 cursor-pointer flex items-center justify-center space-x-2',
-            inputFocus: 'w-full bg-slate-950 border border-slate-800 focus:border-red-500 rounded-xl px-4 py-2.5 text-white font-mono text-xs placeholder:text-slate-600 outline-none transition-all',
-            placeholder: '097XXXXXXX or 077XXXXXXX'
-        },
-        zamtel: {
-            active: 'rounded-xl py-2.5 px-2 border border-emerald-500 bg-emerald-500/15 text-emerald-300 font-mono text-center transition-all cursor-pointer shadow-md shadow-emerald-500/10',
-            inactive: 'rounded-xl py-2.5 px-2 border border-slate-800 bg-slate-950/80 text-slate-400 hover:border-emerald-500/50 hover:text-emerald-300 font-mono text-center transition-all cursor-pointer',
-            btn: 'w-full bg-emerald-600 hover:bg-emerald-500 text-white py-3 rounded-xl text-[10px] uppercase font-black tracking-widest transition-all shadow-lg shadow-emerald-600/20 cursor-pointer flex items-center justify-center space-x-2',
-            inputFocus: 'w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-white font-mono text-xs placeholder:text-slate-600 outline-none transition-all',
-            placeholder: '095XXXXXXX or 075XXXXXXX'
-        }
+    if (modal) {
+        modal.setAttribute('data-selected-network', selected);
+    }
+
+    const cardActiveClasses = {
+        mtn: ['border-amber-400', 'bg-amber-500/15', 'text-amber-300', 'shadow-md', 'shadow-amber-500/10'],
+        airtel: ['border-red-500', 'bg-red-500/15', 'text-red-300', 'shadow-md', 'shadow-red-500/10'],
+        zamtel: ['border-emerald-500', 'bg-emerald-500/15', 'text-emerald-300', 'shadow-md', 'shadow-emerald-500/10']
     };
 
-    ['mtn', 'airtel', 'zamtel'].forEach((net) => {
-        const btn = document.getElementById(`network-btn-${net}`);
-        if (btn) {
-            btn.className = net === selected ? cardThemes[net].active : cardThemes[net].inactive;
+    const cardInactiveClasses = {
+        mtn: ['border-slate-800', 'bg-slate-950/80', 'text-slate-400', 'hover:border-amber-500/50', 'hover:text-amber-300'],
+        airtel: ['border-slate-800', 'bg-slate-950/80', 'text-slate-400', 'hover:border-red-500/50', 'hover:text-red-300'],
+        zamtel: ['border-slate-800', 'bg-slate-950/80', 'text-slate-400', 'hover:border-emerald-500/50', 'hover:text-emerald-300']
+    };
+
+    const allCardClasses = [
+        ...cardActiveClasses.mtn, ...cardActiveClasses.airtel, ...cardActiveClasses.zamtel,
+        ...cardInactiveClasses.mtn, ...cardInactiveClasses.airtel, ...cardInactiveClasses.zamtel
+    ];
+
+    requestAnimationFrame(() => {
+        ['mtn', 'airtel', 'zamtel'].forEach((net) => {
+            const btn = document.getElementById(`network-btn-${net}`);
+            if (!btn) return;
+            btn.classList.remove(...allCardClasses);
+            btn.classList.add('transition-colors', 'duration-150');
+            if (net === selected) {
+                btn.classList.add(...cardActiveClasses[net]);
+                btn.setAttribute('aria-pressed', 'true');
+            } else {
+                btn.classList.add(...cardInactiveClasses[net]);
+                btn.setAttribute('aria-pressed', 'false');
+            }
+        });
+
+        if (payBtn) {
+            payBtn.classList.remove(
+                'bg-amber-500', 'hover:bg-amber-400', 'text-slate-950', 'shadow-amber-500/10', 'shadow-amber-500/20',
+                'bg-red-600', 'hover:bg-red-500', 'text-white', 'shadow-red-600/20',
+                'bg-emerald-600', 'hover:bg-emerald-500', 'shadow-emerald-600/20',
+                'transition-all'
+            );
+            payBtn.classList.add('transition-colors', 'duration-150');
+
+            if (selected === 'airtel') {
+                payBtn.classList.add('bg-red-600', 'hover:bg-red-500', 'text-white', 'shadow-lg', 'shadow-red-600/20');
+            } else if (selected === 'zamtel') {
+                payBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-500', 'text-white', 'shadow-lg', 'shadow-emerald-600/20');
+            } else {
+                payBtn.classList.add('bg-amber-500', 'hover:bg-amber-400', 'text-slate-950', 'shadow-lg', 'shadow-amber-500/20');
+            }
+        }
+
+        if (phoneInput) {
+            phoneInput.setAttribute('data-network', selected);
+            if (selected === 'airtel') {
+                phoneInput.placeholder = '097XXXXXXX or 077XXXXXXX';
+            } else if (selected === 'zamtel') {
+                phoneInput.placeholder = '095XXXXXXX or 075XXXXXXX';
+            } else {
+                phoneInput.placeholder = '096XXXXXXX or 076XXXXXXX';
+            }
         }
     });
-
-    if (payBtn) {
-        payBtn.className = cardThemes[selected].btn;
-    }
-
-    if (phoneInput) {
-        phoneInput.className = cardThemes[selected].inputFocus;
-        phoneInput.placeholder = cardThemes[selected].placeholder;
-    }
 };
 
-// Automatically syncs network & button color as the student types 096/097/095
 window.autoDetectLencoNetwork = function(rawValue) {
     const digits = (rawValue || '').replace(/\s+/g, '');
-    if (/^(097|077)/.test(digits)) {
+    const current = document.getElementById('lenco-wallet-provider')?.value;
+    if (/^(097|077)/.test(digits) && current !== 'airtel') {
         window.selectLencoNetwork('airtel');
-    } else if (/^(096|076)/.test(digits)) {
+    } else if (/^(096|076)/.test(digits) && current !== 'mtn') {
         window.selectLencoNetwork('mtn');
-    } else if (/^(095|075)/.test(digits)) {
+    } else if (/^(095|075)/.test(digits) && current !== 'zamtel') {
         window.selectLencoNetwork('zamtel');
     }
 };
+
 
 
 /**
