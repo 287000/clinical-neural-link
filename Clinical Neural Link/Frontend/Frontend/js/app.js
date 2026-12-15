@@ -2138,7 +2138,7 @@ window.showDashboard = async function() {
             </div>
         </div>
 
-       <!-- INTEGRATED LENCO MOBILE MONEY PAYMENT OVERLAY INTERFACE -->
+      <!-- INTEGRATED LENCO MOBILE MONEY PAYMENT OVERLAY INTERFACE -->
 <div id="payment-modal-overlay" class="fixed inset-0 bg-black/70 backdrop-blur-md z-[99999] hidden flex items-center justify-center p-4">
     <form onsubmit="return false;" class="bg-[#070e1e] border border-slate-800 rounded-2xl p-6 w-full max-w-md space-y-5 shadow-2xl shadow-amber-950/10">
         <div class="flex items-start justify-between border-b border-slate-800/60 pb-3">
@@ -2168,18 +2168,42 @@ window.showDashboard = async function() {
 
         <div class="space-y-3 pt-1">
             <div>
-                <label for="lenco-wallet-provider" class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1.5">
-                    Mobile Wallet Network
+                <label class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1.5">
+                    Select Mobile Wallet Network
                 </label>
-                <select id="lenco-wallet-provider" name="lenco_provider"
-                    class="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-4 py-2.5 text-white font-mono text-xs outline-none transition-all cursor-pointer">
-                    <option value="mtn" selected>MTN MOBILE MONEY (096 / 076)</option>
-                    <option value="airtel">AIRTEL MONEY (097 / 077)</option>
-                    <option value="zamtel">ZAMTEL KWACHA (095 / 075)</option>
-                </select>
-                <p class="text-[10px] text-amber-300/70 font-mono mt-1.5">
-                    Supports MTN, Airtel & Zamtel push prompts via Lenco
-                </p>
+                <input type="hidden" id="lenco-wallet-provider" name="lenco_provider" value="mtn" />
+
+                <div class="grid grid-cols-3 gap-2">
+                    <!-- MTN -->
+                    <button type="button" id="network-btn-mtn" onclick="window.selectLencoNetwork('mtn')"
+                        class="rounded-xl py-2.5 px-2 border border-amber-400 bg-amber-500/15 text-amber-300 font-mono text-center transition-all cursor-pointer">
+                        <div class="flex items-center justify-center space-x-1.5">
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            <span class="text-[11px] font-black tracking-wider">MTN</span>
+                        </div>
+                        <p class="text-[9px] opacity-75 mt-0.5">096 / 076</p>
+                    </button>
+
+                    <!-- AIRTEL -->
+                    <button type="button" id="network-btn-airtel" onclick="window.selectLencoNetwork('airtel')"
+                        class="rounded-xl py-2.5 px-2 border border-slate-800 bg-slate-950/80 text-slate-400 hover:border-red-500/50 hover:text-red-300 font-mono text-center transition-all cursor-pointer">
+                        <div class="flex items-center justify-center space-x-1.5">
+                            <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                            <span class="text-[11px] font-black tracking-wider">AIRTEL</span>
+                        </div>
+                        <p class="text-[9px] opacity-75 mt-0.5">097 / 077</p>
+                    </button>
+
+                    <!-- ZAMTEL -->
+                    <button type="button" id="network-btn-zamtel" onclick="window.selectLencoNetwork('zamtel')"
+                        class="rounded-xl py-2.5 px-2 border border-slate-800 bg-slate-950/80 text-slate-400 hover:border-emerald-500/50 hover:text-emerald-300 font-mono text-center transition-all cursor-pointer">
+                        <div class="flex items-center justify-center space-x-1.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <span class="text-[11px] font-black tracking-wider">ZAMTEL</span>
+                        </div>
+                        <p class="text-[9px] opacity-75 mt-0.5">095 / 075</p>
+                    </button>
+                </div>
             </div>
 
             <div>
@@ -2187,7 +2211,8 @@ window.showDashboard = async function() {
                     Mobile Money Phone Number
                 </label>
                 <div class="relative">
-                    <input type="tel" id="momo-phone-number" placeholder="096 / 097 / 095 XXXXXXX"
+                    <input type="tel" id="momo-phone-number" placeholder="096XXXXXXX or 076XXXXXXX"
+                        oninput="window.autoDetectLencoNetwork && window.autoDetectLencoNetwork(this.value)"
                         class="w-full bg-slate-950 border border-slate-800 focus:border-amber-500 rounded-xl px-4 py-2.5 text-white font-mono text-xs placeholder:text-slate-600 outline-none transition-all" />
                 </div>
             </div>
@@ -2207,6 +2232,7 @@ window.showDashboard = async function() {
         </div>
     </form>
 </div>
+
 
     `;
 
@@ -2281,21 +2307,42 @@ synchronizeSystemConfig();
 window.openPaymentModal = function(show = true) {
     const modal = document.getElementById('payment-modal-overlay');
     if (!modal) return;
-    
+
     if (show) {
         const amountDisplay = document.getElementById('payment-amount-display');
         if (amountDisplay) {
             // Read directly from live global variable!
-            const liveFee = window.currentSystemFee || "65.00";
+            const liveFee = window.currentSystemFee || "25.00";
             amountDisplay.textContent = parseFloat(liveFee).toFixed(2);
         }
+
+        // Optional: auto-select wallet network if session has a phone number
+        const providerSelect = document.getElementById('lenco-wallet-provider');
+        const phoneInput = document.getElementById('momo-phone-number');
+        try {
+            const rawSession = sessionStorage.getItem("neural_link_active_session") || localStorage.getItem("neural_link_session");
+            if (rawSession && providerSelect) {
+                const parsed = JSON.parse(rawSession);
+                const savedPhone = (parsed.phone_number || parsed.phoneNumber || "").replace(/\s+/g, '');
+                if (phoneInput && savedPhone && !phoneInput.value) {
+                    phoneInput.value = savedPhone;
+                }
+                const prefixSource = (phoneInput && phoneInput.value) || savedPhone;
+                if (/^(097|077)/.test(prefixSource)) providerSelect.value = 'airtel';
+                else if (/^(096|076)/.test(prefixSource)) providerSelect.value = 'mtn';
+                else if (/^(095|075)/.test(prefixSource)) providerSelect.value = 'zamtel';
+            }
+        } catch (_) {
+            // Ignore storage parse issues
+        }
+
         modal.classList.remove('hidden');
     } else {
         modal.classList.add('hidden');
     }
 };
 
-window.initiateSparcoPayment = async function(e) {
+window.initiateLencoPayment = async function(e) {
     if (e && typeof e.preventDefault === 'function') {
         e.preventDefault();
     }
@@ -2303,12 +2350,15 @@ window.initiateSparcoPayment = async function(e) {
     const phoneInput = document.getElementById('momo-phone-number');
     const payBtn = document.getElementById('pay-now-btn');
     const payBtnLabel = document.getElementById('pay-btn-label');
+    const providerSelect = document.getElementById('lenco-wallet-provider');
     const selectedProviderNode = document.querySelector('input[name="momo_provider"]:checked');
 
     if (!phoneInput) return;
 
     const rawPhone = phoneInput.value.trim();
-    const provider = selectedProviderNode ? selectedProviderNode.value : 'MTN_MOMO';
+    const rawProvider = providerSelect
+        ? providerSelect.value
+        : (selectedProviderNode ? selectedProviderNode.value : 'mtn');
 
     const cleanPhone = rawPhone.replace(/\s+/g, '');
     if (!/^(097|077|096|076|095|075)\d{7}$/.test(cleanPhone)) {
@@ -2318,6 +2368,27 @@ window.initiateSparcoPayment = async function(e) {
             alert("Please enter a valid Zambian mobile money number (e.g., 0971234567).");
         }
         return;
+    }
+
+    // Normalize provider to Lenco's expected lowercase operator ('mtn' | 'airtel' | 'zamtel')
+    const normalizedMap = {
+        MTN_MOMO: 'mtn',
+        MTN: 'mtn',
+        mtn: 'mtn',
+        AIRTEL_MONEY: 'airtel',
+        AIRTEL: 'airtel',
+        airtel: 'airtel',
+        ZAMTEL_KWACHA: 'zamtel',
+        ZAMTEL: 'zamtel',
+        zamtel: 'zamtel'
+    };
+    let operator = normalizedMap[rawProvider] || 'mtn';
+
+    // Auto-align operator with Zambian prefix if user didn't explicitly switch a <select>
+    if (!providerSelect) {
+        if (/^(097|077)/.test(cleanPhone)) operator = 'airtel';
+        else if (/^(096|076)/.test(cleanPhone)) operator = 'mtn';
+        else if (/^(095|075)/.test(cleanPhone)) operator = 'zamtel';
     }
 
     let activeStudentNumber = "23130155";
@@ -2342,12 +2413,15 @@ window.initiateSparcoPayment = async function(e) {
     }
 
     const currentAmount = parseFloat(window.currentSystemFee || "35.00");
+    const paymentReference = `CNL-${activeStudentNumber}-${Date.now()}`.replace(/[^a-zA-Z0-9._-]/g, '');
 
     try {
-        console.log(`📡 Requesting MoMo push for Student: ${activeStudentNumber}`);
+        console.log(`📡 Requesting Lenco MoMo push (${operator}) for Student: ${activeStudentNumber}`);
 
         // 🎯 1. Update local UI memory & DOM to 'PROCESSING' immediately!
-        window.updatePaymentBadgeUI('PROCESSING');
+        if (typeof window.updatePaymentBadgeUI === 'function') {
+            window.updatePaymentBadgeUI('PROCESSING');
+        }
 
         // 2. Update status to 'PROCESSING' in Supabase database
         await window.supabase
@@ -2360,32 +2434,37 @@ window.initiateSparcoPayment = async function(e) {
             window.openPaymentModal(false);
         }
 
-        // 4. Invoke deployed momo-pay Edge Function
-        const { data: edgeData, error: edgeError } = await window.supabase.functions.invoke('momo-pay', {
+        // 4. Invoke deployed lenco-pay Edge Function (rename to 'momo-pay' if keeping existing function name)
+        const { data: edgeData, error: edgeError } = await window.supabase.functions.invoke('lenco-pay', {
             body: {
                 studentNumber: activeStudentNumber,
                 phoneNumber: cleanPhone,
                 amount: currentAmount,
-                provider: provider
+                operator: operator,
+                reference: paymentReference
             }
         });
 
         if (edgeError) throw edgeError;
-        if (edgeData && !edgeData.success) throw new Error(edgeData.error || "Failed to trigger USSD prompt.");
+        if (edgeData && edgeData.success === false) {
+            throw new Error(edgeData.error || "Failed to trigger Lenco mobile money prompt.");
+        }
 
         if (typeof window.showToast === 'function') {
             window.showToast(
-                "USSD PUSH SENT", 
-                "Check your phone and enter your PIN. Realtime listener will auto-unlock upon verification.", 
+                "MOBILE MONEY PROMPT SENT",
+                "Check your phone and enter your PIN. Realtime listener will auto-unlock upon verification.",
                 "info"
             );
         }
 
     } catch (err) {
-        console.error("❌ Direct Supabase Payment Execution Failed:", err);
+        console.error("❌ Lenco Payment Execution Failed:", err);
 
         // Roll back local memory and backend database status to UNPAID
-        window.updatePaymentBadgeUI('UNPAID');
+        if (typeof window.updatePaymentBadgeUI === 'function') {
+            window.updatePaymentBadgeUI('UNPAID');
+        }
 
         await window.supabase
             .from('authorized_students_registry')
@@ -2407,6 +2486,10 @@ window.initiateSparcoPayment = async function(e) {
         }
     }
 };
+
+// Optional alias in case any older button still calls initiateSparcoPayment
+window.initiateSparcoPayment = window.initiateLencoPayment;
+
 
 /**
  * Toggles the visibility of the Security PIN Modal.
