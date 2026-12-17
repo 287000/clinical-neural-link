@@ -2118,7 +2118,7 @@ window.showDashboard = async function() {
             </div>
         </main>
 
-  <!-- PIN CONFIGURATION INTERFACE COMPONENT -->
+<!-- PIN CONFIGURATION INTERFACE COMPONENT -->
 <div id="pin-modal-overlay" class="fixed inset-0 bg-black/70 backdrop-blur-md z-[99999] hidden flex items-center justify-center p-4">
     <div class="bg-[#070e1e] border border-slate-800/90 rounded-2xl p-6 w-full max-w-sm space-y-5 shadow-2xl shadow-blue-950/20">
         <!-- Header -->
@@ -2136,7 +2136,7 @@ window.showDashboard = async function() {
         </div>
 
         <!-- Form -->
-        <form onsubmit="submitSecurityPinToken(event)" novalidate class="space-y-4">
+        <form id="pin-setup-form" onsubmit="submitSecurityPinToken(event)" novalidate class="space-y-4">
             <div class="space-y-1.5">
                 <label for="modal-pin-input" class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider">
                     New 4-Digit PIN
@@ -2145,11 +2145,12 @@ window.showDashboard = async function() {
                     type="password"
                     id="modal-pin-input"
                     inputmode="numeric"
+                    autocomplete="new-password"
                     maxlength="4"
-                    pattern="\d{4}"
+                    pattern="[0-9]{4}"
                     required
                     placeholder="••••"
-                    oninput="this.value = this.value.replace(/\D/g, '').slice(0, 4)"
+                    oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4)"
                     class="w-full bg-slate-950/80 border border-slate-800 text-white rounded-xl py-3 px-4 text-center text-base font-mono tracking-[0.75em] placeholder:text-slate-600 placeholder:tracking-[0.5em] focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
                 />
             </div>
@@ -2162,11 +2163,12 @@ window.showDashboard = async function() {
                     type="password"
                     id="modal-pin-confirm"
                     inputmode="numeric"
+                    autocomplete="new-password"
                     maxlength="4"
-                    pattern="\d{4}"
+                    pattern="[0-9]{4}"
                     required
                     placeholder="••••"
-                    oninput="this.value = this.value.replace(/\D/g, '').slice(0, 4)"
+                    oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 4)"
                     class="w-full bg-slate-950/80 border border-slate-800 text-white rounded-xl py-3 px-4 text-center text-base font-mono tracking-[0.75em] placeholder:text-slate-600 placeholder:tracking-[0.5em] focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
                 />
             </div>
@@ -2182,7 +2184,8 @@ window.showDashboard = async function() {
                 </button>
                 <button
                     type="submit"
-                    class="w-1/2 bg-blue-600 hover:bg-blue-500 text-white py-2.5 rounded-xl text-[11px] uppercase font-bold tracking-wider transition-all shadow-lg shadow-blue-900/30 cursor-pointer"
+                    id="save-pin-btn"
+                    class="w-1/2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white py-2.5 rounded-xl text-[11px] uppercase font-bold tracking-wider transition-all shadow-lg shadow-blue-900/30 cursor-pointer"
                 >
                     Save PIN
                 </button>
@@ -2192,8 +2195,7 @@ window.showDashboard = async function() {
 </div>
 
 
-
-      <!-- INTEGRATED LENCO MOBILE MONEY PAYMENT OVERLAY INTERFACE -->
+  <!-- INTEGRATED LENCO MOBILE MONEY PAYMENT OVERLAY INTERFACE -->
 <div id="payment-modal-overlay" class="fixed inset-0 bg-black/70 backdrop-blur-md z-[99999] hidden flex items-center justify-center p-4">
     <form onsubmit="return false;" class="bg-[#070e1e] border border-slate-800 rounded-2xl p-6 w-full max-w-md space-y-5 shadow-2xl shadow-amber-950/10">
         <div class="flex items-start justify-between border-b border-slate-800/60 pb-3">
@@ -2656,11 +2658,8 @@ window.autoDetectLencoNetwork = function(rawValue) {
 };
 
 
+let isSavingPin = false;
 
-/**
- * Toggles the visibility of the Security PIN Modal.
- * @param {boolean} [show] - Optional boolean to explicitly force show (true) or hide (false).
- */
 function togglePinModal(show) {
     const modal = document.getElementById('pin-modal-overlay');
     if (!modal) {
@@ -2686,22 +2685,21 @@ function togglePinModal(show) {
 
 window.togglePinModal = togglePinModal;
 
-/**
- * Validates and saves the student's 4-digit security PIN in Supabase.
- */
 async function submitSecurityPinToken(event) {
-    event.preventDefault();
+    if (event) event.preventDefault();
+    if (isSavingPin) return;
 
     const pinInput = document.getElementById('modal-pin-input');
     const confirmInput = document.getElementById('modal-pin-confirm');
+    const saveBtn = document.getElementById('save-pin-btn');
 
-    const pin = (pinInput?.value || '').replace(/\D/g, '').slice(0, 4);
-    const confirmPin = (confirmInput?.value || '').replace(/\D/g, '').slice(0, 4);
+    const pin = String(pinInput?.value || '').replace(/[^0-9]/g, '').slice(0, 4);
+    const confirmPin = String(confirmInput?.value || '').replace(/[^0-9]/g, '').slice(0, 4);
 
     if (pinInput) pinInput.value = pin;
     if (confirmInput) confirmInput.value = confirmPin;
 
-    if (!/^\d{4}$/.test(pin) || !/^\d{4}$/.test(confirmPin)) {
+    if (!/^[0-9]{4}$/.test(pin) || !/^[0-9]{4}$/.test(confirmPin)) {
         showNotification({
             title: "Invalid PIN Format",
             message: "Please enter a valid 4-digit numeric PIN in both fields.",
@@ -2719,23 +2717,39 @@ async function submitSecurityPinToken(event) {
         return;
     }
 
+    const rawStudentNumber = window.currentUserSession?.studentNumber ??
+                             window.currentUserSession?.student_number;
+    const studentNumber = typeof rawStudentNumber === 'string'
+        ? rawStudentNumber.trim()
+        : rawStudentNumber;
+
+    if (!studentNumber) {
+        showNotification({
+            title: "Update Failed",
+            message: "Active session identifier not found. Please log in again.",
+            type: "error"
+        });
+        return;
+    }
+
+    isSavingPin = true;
+    if (saveBtn) saveBtn.disabled = true;
+
     try {
-        const studentNumber = window.currentUserSession?.studentNumber ||
-                              window.currentUserSession?.student_number;
-
-        if (!studentNumber) {
-            throw new Error("Active session identifier not found. Please log in again.");
-        }
-
-        const { error } = await window.supabase
+        const { data, error } = await window.supabase
             .from('authorized_students_registry')
             .update({
                 security_pin: pin,
                 pin_required: false
             })
-            .eq('student_number', studentNumber);
+            .eq('student_number', studentNumber)
+            .select('student_number');
 
         if (error) throw error;
+
+        if (!data || data.length === 0) {
+            throw new Error(`No student record matched '${studentNumber}' in authorized_students_registry.`);
+        }
 
         if (window.currentUserSession) {
             window.currentUserSession.pin_required = false;
@@ -2761,59 +2775,13 @@ async function submitSecurityPinToken(event) {
             message: error.message || "Unable to save security settings. Please verify server connection.",
             type: "error"
         });
+    } finally {
+        isSavingPin = false;
+        if (saveBtn) saveBtn.disabled = false;
     }
 }
 
 window.submitSecurityPinToken = submitSecurityPinToken;
-
-/**
- * Renders a professional dark-themed toast notification matching the portal UI.
- */
-function showNotification({ title, message, type = 'info' }) {
-    let container = document.getElementById('toast-container');
-    if (!container) {
-        container = document.createElement('div');
-        container.id = 'toast-container';
-        container.className = 'fixed top-5 right-5 z-[999999] flex flex-col space-y-2 pointer-events-none max-w-sm w-full px-4';
-        document.body.appendChild(container);
-    }
-
-    const badgeStyles = {
-        success: 'border-emerald-500/30 bg-emerald-950/80 text-emerald-300',
-        warning: 'border-amber-500/30 bg-amber-950/80 text-amber-300',
-        error:   'border-rose-500/30 bg-rose-950/80 text-rose-300',
-        info:    'border-blue-500/30 bg-blue-950/80 text-blue-300'
-    };
-
-    const iconMap = {
-        success: '✓',
-        warning: '⚠️',
-        error:   '✕',
-        info:    'ℹ'
-    };
-
-    const toast = document.createElement('div');
-    toast.className = `pointer-events-auto border backdrop-blur-md rounded-xl p-4 shadow-2xl flex items-start space-x-3 transition-all duration-300 ease-out transform translate-y-2 opacity-0 ${badgeStyles[type] || badgeStyles.info}`;
-
-    toast.innerHTML = `
-        <div class="text-sm font-bold pt-0.5">${iconMap[type] || 'ℹ'}</div>
-        <div class="flex-1">
-            <h4 class="text-xs font-black uppercase tracking-wider text-white">${title}</h4>
-            <p class="text-[11px] text-slate-300 mt-0.5 leading-relaxed">${message}</p>
-        </div>
-    `;
-
-    container.appendChild(toast);
-
-    requestAnimationFrame(() => {
-        toast.classList.remove('translate-y-2', 'opacity-0');
-    });
-
-    setTimeout(() => {
-        toast.classList.add('opacity-0', 'translate-x-4');
-        setTimeout(() => toast.remove(), 300);
-    }, 4000);
-}
 
 window.showNotification = showNotification;
 
