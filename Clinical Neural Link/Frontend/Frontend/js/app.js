@@ -2118,25 +2118,77 @@ window.showDashboard = async function() {
             </div>
         </main>
 
-        <!-- PIN CONFIGURATION INTERFACE COMPONENT -->
-        <div id="pin-modal-overlay" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[99999] hidden flex items-center justify-center p-4">
-            <div class="bg-[#070e1e] border border-slate-800 rounded-2xl p-6 w-full max-w-sm space-y-4 shadow-2xl">
-                <div>
-                    <h3 class="text-white font-black text-xs uppercase tracking-widest">Setup Access Security Node</h3>
-                    <p class="text-slate-400 text-[11px] mt-1">Configure your permanent 4-digit token configuration parameter.</p>
-                </div>
-                <form onsubmit="submitSecurityPinToken(event)" class="space-y-3">
-                    <input type="password" id="modal-pin-input" inputmode="numeric" maxlength="4" pattern="\\d{4}" required placeholder="ENTER 4-DIGIT PIN" 
-                        class="w-full bg-slate-950/60 border border-slate-800 text-white rounded-xl p-3 text-center text-sm font-mono tracking-[0.5em] focus:outline-none focus:border-blue-500 text-slate-300">
-                    <input type="password" id="modal-pin-confirm" inputmode="numeric" maxlength="4" pattern="\\d{4}" required placeholder="CONFIRM 4-DIGIT PIN" 
-                        class="w-full bg-slate-950/60 border border-slate-800 text-white rounded-xl p-3 text-center text-sm font-mono tracking-[0.5em] focus:outline-none focus:border-blue-500 text-slate-300">
-                    <div class="flex space-x-2 pt-2">
-                        <button type="button" onclick="togglePinModal(false)" class="w-1/2 bg-slate-800/40 border border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white py-2 rounded-xl text-[10px] uppercase font-black tracking-wider transition-all cursor-pointer">Cancel</button>
-                        <button type="submit" class="w-1/2 bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-xl text-[10px] uppercase font-black tracking-wider transition-all shadow-lg shadow-blue-900/20 cursor-pointer">Save Pin</button>
-                    </div>
-                </form>
+       <!-- PIN CONFIGURATION INTERFACE COMPONENT -->
+<div id="pin-modal-overlay" class="fixed inset-0 bg-black/70 backdrop-blur-md z-[99999] hidden flex items-center justify-center p-4">
+    <div class="bg-[#070e1e] border border-slate-800/90 rounded-2xl p-6 w-full max-w-sm space-y-5 shadow-2xl shadow-blue-950/20">
+        <!-- Header -->
+        <div class="flex items-start justify-between border-b border-slate-800/60 pb-4">
+            <div class="space-y-1">
+                <span class="inline-flex items-center gap-1.5 text-[9px] font-bold text-blue-400 bg-blue-500/10 border border-blue-500/20 rounded-md uppercase tracking-widest px-2 py-0.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>
+                    Account Security
+                </span>
+                <h3 class="text-white font-bold text-base tracking-tight pt-1.5">Set Up Security PIN</h3>
+                <p class="text-slate-400 text-xs leading-relaxed">
+                    Create a 4-digit PIN to protect your portal access and active session.
+                </p>
             </div>
         </div>
+
+        <!-- Form -->
+        <form onsubmit="submitSecurityPinToken(event)" class="space-y-4">
+            <div class="space-y-1.5">
+                <label for="modal-pin-input" class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider">
+                    New 4-Digit PIN
+                </label>
+                <input
+                    type="password"
+                    id="modal-pin-input"
+                    inputmode="numeric"
+                    maxlength="4"
+                    pattern="\d{4}"
+                    required
+                    placeholder="••••"
+                    class="w-full bg-slate-950/80 border border-slate-800 text-white rounded-xl py-3 px-4 text-center text-base font-mono tracking-[0.75em] placeholder:text-slate-600 placeholder:tracking-[0.5em] focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                />
+            </div>
+
+            <div class="space-y-1.5">
+                <label for="modal-pin-confirm" class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider">
+                    Confirm 4-Digit PIN
+                </label>
+                <input
+                    type="password"
+                    id="modal-pin-confirm"
+                    inputmode="numeric"
+                    maxlength="4"
+                    pattern="\d{4}"
+                    required
+                    placeholder="••••"
+                    class="w-full bg-slate-950/80 border border-slate-800 text-white rounded-xl py-3 px-4 text-center text-base font-mono tracking-[0.75em] placeholder:text-slate-600 placeholder:tracking-[0.5em] focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
+                />
+            </div>
+
+            <!-- Actions -->
+            <div class="flex items-center gap-2.5 pt-2">
+                <button
+                    type="button"
+                    onclick="togglePinModal(false)"
+                    class="w-1/2 bg-slate-800/40 border border-slate-800 hover:bg-slate-800 text-slate-300 hover:text-white py-2.5 rounded-xl text-[11px] uppercase font-bold tracking-wider transition-all cursor-pointer"
+                >
+                    Cancel
+                </button>
+                <button
+                    type="submit"
+                    class="w-1/2 bg-blue-600 hover:bg-blue-500 text-white py-2.5 rounded-xl text-[11px] uppercase font-bold tracking-wider transition-all shadow-lg shadow-blue-900/30 cursor-pointer"
+                >
+                    Save PIN
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 
       <!-- INTEGRATED LENCO MOBILE MONEY PAYMENT OVERLAY INTERFACE -->
 <div id="payment-modal-overlay" class="fixed inset-0 bg-black/70 backdrop-blur-md z-[99999] hidden flex items-center justify-center p-4">
