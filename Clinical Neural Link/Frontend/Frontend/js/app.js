@@ -1875,7 +1875,8 @@ window.showDashboard = async function() {
             identityRackHTML += `
                 <span class="bg-rose-500/10 text-rose-400 border border-rose-500/20 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg uppercase flex items-center space-x-1.5">
                     <span class="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse"></span>
-                    <span>Subscription Pending (K${displayFee})</span>
+                     <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
+                    <span>Subscription Pending... (K${displayFee})</span>
                 </span>
             `;
         }
