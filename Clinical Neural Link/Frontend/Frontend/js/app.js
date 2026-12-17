@@ -1868,14 +1868,14 @@ window.showDashboard = async function() {
             identityRackHTML += `
                 <span class="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg uppercase flex items-center space-x-1.5 shadow-lg shadow-amber-950/40">
                     <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
-                    <span>Verifying...</span>
+                    <span>Verifying Payment...</span>
                 </span>
             `;
         } else {
             identityRackHTML += `
                 <span class="bg-rose-500/10 text-rose-400 border border-rose-500/20 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg uppercase flex items-center space-x-1.5">
                     <span class="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse"></span>
-                    <span>Pending (K${displayFee})</span>
+                    <span>Subscription Pending (K${displayFee})</span>
                 </span>
             `;
         }
@@ -1887,7 +1887,7 @@ window.showDashboard = async function() {
                 <button id="header-pin-trigger" onclick="togglePinModal(true)" 
                     class="bg-blue-600/10 hover:bg-blue-600 text-blue-400 hover:text-white border border-blue-500/20 hover:border-blue-500 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg uppercase font-black tracking-widest transition-all cursor-pointer flex items-center space-x-1.5 shadow-lg shadow-blue-950/40">
                     <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
-                    <span>Set PIN</span>
+                    <span>Set security PIN</span>
                 </button>
             `;
         } else {
