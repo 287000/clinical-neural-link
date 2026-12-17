@@ -2685,6 +2685,105 @@ function togglePinModal(show) {
 
 window.togglePinModal = togglePinModal;
 
+/**
+ * Slides in a right-edge toast matching the portal's dark security banner,
+ * holds for `duration` ms, slides back right, and runs `onAfterHide` if provided.
+ */
+function showNotification({ title, message, type = 'success', duration = 4000, onAfterHide = null }) {
+    let container = document.getElementById('toast-container');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'toast-container';
+        container.className = 'fixed top-5 right-5 z-[999999] flex flex-col gap-3 pointer-events-none max-w-md w-full px-4 sm:px-0 overflow-hidden';
+        document.body.appendChild(container);
+    }
+
+    const themes = {
+        success: {
+            card: 'border-emerald-500/35 bg-[#06131c]/95 shadow-emerald-950/40',
+            iconBox: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-400',
+            title: 'text-emerald-400',
+            icon: '🛡️'
+        },
+        warning: {
+            card: 'border-amber-500/35 bg-[#171206]/95 shadow-amber-950/40',
+            iconBox: 'border-amber-500/40 bg-amber-500/10 text-amber-400',
+            title: 'text-amber-400',
+            icon: '⚠️'
+        },
+        error: {
+            card: 'border-rose-500/35 bg-[#1a080e]/95 shadow-rose-950/40',
+            iconBox: 'border-rose-500/40 bg-rose-500/10 text-rose-400',
+            title: 'text-rose-400',
+            icon: '✕'
+        },
+        info: {
+            card: 'border-sky-500/35 bg-[#07111f]/95 shadow-sky-950/40',
+            iconBox: 'border-sky-500/40 bg-sky-500/10 text-sky-400',
+            title: 'text-sky-400',
+            icon: 'ℹ'
+        }
+    };
+
+    const style = themes[type] || themes.info;
+    const toast = document.createElement('div');
+    toast.className = `pointer-events-auto relative flex items-start gap-3.5 rounded-xl border ${style.card} px-4 py-3.5 backdrop-blur-xl shadow-2xl transform translate-x-full opacity-0 transition-all duration-500 ease-out`;
+
+    toast.innerHTML = `
+        <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${style.iconBox} text-base">
+            ${style.icon}
+        </div>
+        <div class="min-w-0 flex-1 pr-4">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider ${style.title}">${title}</h4>
+            <p class="mt-1 text-xs leading-relaxed text-slate-300">${message}</p>
+        </div>
+        <button
+            type="button"
+            aria-label="Close notification"
+            class="toast-close-btn text-slate-400 hover:text-white text-sm leading-none p-1 transition-colors cursor-pointer"
+        >×</button>
+    `;
+
+    container.appendChild(toast);
+
+    let isClosing = false;
+    let hideTimeout = null;
+    let removeTimeout = null;
+
+    const dismissToast = () => {
+        if (isClosing) return;
+        isClosing = true;
+        clearTimeout(hideTimeout);
+        clearTimeout(removeTimeout);
+
+        // Slide back out to the right
+        toast.classList.remove('translate-x-0', 'opacity-100');
+        toast.classList.add('translate-x-full', 'opacity-0');
+
+        removeTimeout = setTimeout(() => {
+            toast.remove();
+            if (typeof onAfterHide === 'function') {
+                onAfterHide();
+            }
+        }, 500);
+    };
+
+    toast.querySelector('.toast-close-btn')?.addEventListener('click', dismissToast);
+
+    // Trigger slide-in from the right on next frame
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            toast.classList.remove('translate-x-full', 'opacity-0');
+            toast.classList.add('translate-x-0', 'opacity-100');
+        });
+    });
+
+    // Stay for `duration` (4000ms), then slide back
+    hideTimeout = setTimeout(dismissToast, duration);
+}
+
+window.showNotification = showNotification;
+
 async function submitSecurityPinToken(event) {
     if (event) event.preventDefault();
     if (isSavingPin) return;
@@ -2763,8 +2862,12 @@ async function submitSecurityPinToken(event) {
 
         showNotification({
             title: "Security PIN Configured",
-            message: "Your 4-digit access PIN has been successfully registered to your account.",
-            type: "success"
+            message: "Your 4-digit access PIN has been created successfully. Refreshing portal session...",
+            type: "success",
+            duration: 4000,
+            onAfterHide: () => {
+                window.location.reload();
+            }
         });
 
     } catch (error) {
@@ -2782,8 +2885,6 @@ async function submitSecurityPinToken(event) {
 }
 
 window.submitSecurityPinToken = submitSecurityPinToken;
-
-window.showNotification = showNotification;
 
 
 
