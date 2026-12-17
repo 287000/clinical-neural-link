@@ -2689,12 +2689,12 @@ window.togglePinModal = togglePinModal;
  * Slides in a right-edge toast matching the portal's dark security banner,
  * holds for `duration` ms, slides back right, and runs `onAfterHide` if provided.
  */
-function showNotification({ title, message, type = 'success', duration = 4000, onAfterHide = null }) {
+function showNotification({ title, message, type = 'success', duration = 5000, onAfterHide = null }) {
     let container = document.getElementById('toast-container');
     if (!container) {
         container = document.createElement('div');
         container.id = 'toast-container';
-        container.className = 'fixed top-5 right-5 z-[999999] flex flex-col gap-3 pointer-events-none max-w-md w-full px-4 sm:px-0 overflow-hidden';
+        container.className = 'fixed top-5 right-5 z-[999999] flex flex-col items-end gap-2.5 pointer-events-none max-w-sm px-4 sm:px-0 overflow-hidden';
         document.body.appendChild(container);
     }
 
@@ -2727,15 +2727,15 @@ function showNotification({ title, message, type = 'success', duration = 4000, o
 
     const style = themes[type] || themes.info;
     const toast = document.createElement('div');
-    toast.className = `pointer-events-auto relative flex items-start gap-3.5 rounded-xl border ${style.card} px-4 py-3.5 backdrop-blur-xl shadow-2xl transform translate-x-full opacity-0 transition-all duration-500 ease-out`;
+    toast.className = `pointer-events-auto relative flex items-center gap-3 w-fit max-w-sm rounded-xl border ${style.card} px-3.5 py-2.5 backdrop-blur-xl shadow-2xl transform translate-x-full opacity-0 transition-all duration-400 ease-out`;
 
     toast.innerHTML = `
-        <div class="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${style.iconBox} text-base">
+        <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${style.iconBox} text-sm">
             ${style.icon}
         </div>
-        <div class="min-w-0 flex-1 pr-4">
-            <h4 class="text-xs font-extrabold uppercase tracking-wider ${style.title}">${title}</h4>
-            <p class="mt-1 text-xs leading-relaxed text-slate-300">${message}</p>
+        <div class="min-w-0 flex-1 pr-2">
+            <h4 class="text-[11px] font-extrabold uppercase tracking-wider ${style.title}">${title}</h4>
+            <p class="mt-0.5 text-[11px] leading-snug text-slate-300">${message}</p>
         </div>
         <button
             type="button"
@@ -2765,7 +2765,7 @@ function showNotification({ title, message, type = 'success', duration = 4000, o
             if (typeof onAfterHide === 'function') {
                 onAfterHide();
             }
-        }, 500);
+        }, 400);
     };
 
     toast.querySelector('.toast-close-btn')?.addEventListener('click', dismissToast);
@@ -2778,7 +2778,7 @@ function showNotification({ title, message, type = 'success', duration = 4000, o
         });
     });
 
-    // Stay for `duration` (4000ms), then slide back
+    // Stay for `duration`, then slide back
     hideTimeout = setTimeout(dismissToast, duration);
 }
 
@@ -2801,7 +2801,7 @@ async function submitSecurityPinToken(event) {
     if (!/^[0-9]{4}$/.test(pin) || !/^[0-9]{4}$/.test(confirmPin)) {
         showNotification({
             title: "Invalid PIN Format",
-            message: "Please enter a valid 4-digit numeric PIN in both fields.",
+            message: "Enter a 4-digit PIN in both fields.",
             type: "warning"
         });
         return;
@@ -2809,8 +2809,8 @@ async function submitSecurityPinToken(event) {
 
     if (pin !== confirmPin) {
         showNotification({
-            title: "Security PIN Mismatch",
-            message: "The entered PINs do not match. Please verify and re-enter your 4-digit PIN.",
+            title: "PIN Mismatch",
+            message: "PINs do not match. Please re-enter.",
             type: "warning"
         });
         return;
@@ -2825,7 +2825,7 @@ async function submitSecurityPinToken(event) {
     if (!studentNumber) {
         showNotification({
             title: "Update Failed",
-            message: "Active session identifier not found. Please log in again.",
+            message: "Session ID missing. Please log in again.",
             type: "error"
         });
         return;
@@ -2862,9 +2862,9 @@ async function submitSecurityPinToken(event) {
 
         showNotification({
             title: "Security PIN Configured",
-            message: "Your 4-digit access PIN has been created successfully. Refreshing portal session...",
+            message: "4-digit PIN saved. Refreshing session...",
             type: "success",
-            duration: 4000,
+            duration: 5000,
             onAfterHide: () => {
                 window.location.reload();
             }
@@ -2875,7 +2875,7 @@ async function submitSecurityPinToken(event) {
 
         showNotification({
             title: "Update Failed",
-            message: error.message || "Unable to save security settings. Please verify server connection.",
+            message: error.message || "Unable to save PIN. Check connection.",
             type: "error"
         });
     } finally {
