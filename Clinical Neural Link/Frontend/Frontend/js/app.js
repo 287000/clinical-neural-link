@@ -2118,7 +2118,7 @@ window.showDashboard = async function() {
             </div>
         </main>
 
-       <!-- PIN CONFIGURATION INTERFACE COMPONENT -->
+  <!-- PIN CONFIGURATION INTERFACE COMPONENT -->
 <div id="pin-modal-overlay" class="fixed inset-0 bg-black/70 backdrop-blur-md z-[99999] hidden flex items-center justify-center p-4">
     <div class="bg-[#070e1e] border border-slate-800/90 rounded-2xl p-6 w-full max-w-sm space-y-5 shadow-2xl shadow-blue-950/20">
         <!-- Header -->
@@ -2136,7 +2136,7 @@ window.showDashboard = async function() {
         </div>
 
         <!-- Form -->
-        <form onsubmit="submitSecurityPinToken(event)" class="space-y-4">
+        <form onsubmit="submitSecurityPinToken(event)" novalidate class="space-y-4">
             <div class="space-y-1.5">
                 <label for="modal-pin-input" class="block text-[10px] text-slate-400 uppercase font-bold tracking-wider">
                     New 4-Digit PIN
@@ -2149,6 +2149,7 @@ window.showDashboard = async function() {
                     pattern="\d{4}"
                     required
                     placeholder="••••"
+                    oninput="this.value = this.value.replace(/\D/g, '').slice(0, 4)"
                     class="w-full bg-slate-950/80 border border-slate-800 text-white rounded-xl py-3 px-4 text-center text-base font-mono tracking-[0.75em] placeholder:text-slate-600 placeholder:tracking-[0.5em] focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
                 />
             </div>
@@ -2165,6 +2166,7 @@ window.showDashboard = async function() {
                     pattern="\d{4}"
                     required
                     placeholder="••••"
+                    oninput="this.value = this.value.replace(/\D/g, '').slice(0, 4)"
                     class="w-full bg-slate-950/80 border border-slate-800 text-white rounded-xl py-3 px-4 text-center text-base font-mono tracking-[0.75em] placeholder:text-slate-600 placeholder:tracking-[0.5em] focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 transition-all"
                 />
             </div>
@@ -2188,6 +2190,7 @@ window.showDashboard = async function() {
         </form>
     </div>
 </div>
+
 
 
       <!-- INTEGRATED LENCO MOBILE MONEY PAYMENT OVERLAY INTERFACE -->
@@ -2665,38 +2668,48 @@ function togglePinModal(show) {
         return;
     }
 
-    // Determine target visibility state
     const shouldShow = (typeof show === 'boolean') ? show : modal.classList.contains('hidden');
+    const pinInput = document.getElementById('modal-pin-input');
+    const confirmInput = document.getElementById('modal-pin-confirm');
 
     if (shouldShow) {
         modal.classList.remove('hidden');
-        
-        // Focus on the first input field automatically
-        const pinInput = document.getElementById('modal-pin-input');
         if (pinInput) {
             setTimeout(() => pinInput.focus(), 50);
         }
     } else {
         modal.classList.add('hidden');
-        
-        // Clear input values when closing
-        const pinInput = document.getElementById('modal-pin-input');
-        const confirmInput = document.getElementById('modal-pin-confirm');
         if (pinInput) pinInput.value = '';
         if (confirmInput) confirmInput.value = '';
     }
 }
 
-// Attach explicitly to window scope so inline HTML onclick="togglePinModal(...)" finds it
 window.togglePinModal = togglePinModal;
-// Sends the completed token securely into the FastAPI auth engine endpoint mapping
+
+/**
+ * Validates and saves the student's 4-digit security PIN in Supabase.
+ */
 async function submitSecurityPinToken(event) {
     event.preventDefault();
-    
-    const pin = document.getElementById('modal-pin-input').value;
-    const confirmPin = document.getElementById('modal-pin-confirm').value;
 
-    // Validation Check
+    const pinInput = document.getElementById('modal-pin-input');
+    const confirmInput = document.getElementById('modal-pin-confirm');
+
+    const pin = (pinInput?.value || '').replace(/\D/g, '').slice(0, 4);
+    const confirmPin = (confirmInput?.value || '').replace(/\D/g, '').slice(0, 4);
+
+    if (pinInput) pinInput.value = pin;
+    if (confirmInput) confirmInput.value = confirmPin;
+
+    if (!/^\d{4}$/.test(pin) || !/^\d{4}$/.test(confirmPin)) {
+        showNotification({
+            title: "Invalid PIN Format",
+            message: "Please enter a valid 4-digit numeric PIN in both fields.",
+            type: "warning"
+        });
+        return;
+    }
+
     if (pin !== confirmPin) {
         showNotification({
             title: "Security PIN Mismatch",
@@ -2707,34 +2720,31 @@ async function submitSecurityPinToken(event) {
     }
 
     try {
-        const studentNumber = window.currentUserSession?.studentNumber || 
+        const studentNumber = window.currentUserSession?.studentNumber ||
                               window.currentUserSession?.student_number;
 
         if (!studentNumber) {
             throw new Error("Active session identifier not found. Please log in again.");
         }
 
-        // Perform direct update query via Supabase
         const { error } = await window.supabase
             .from('authorized_students_registry')
-            .update({ 
+            .update({
                 security_pin: pin,
-                pin_required: false 
+                pin_required: false
             })
             .eq('student_number', studentNumber);
 
         if (error) throw error;
 
-        // Update local session state
         if (window.currentUserSession) {
             window.currentUserSession.pin_required = false;
+            window.currentUserSession.security_pin = pin;
         }
-        
-        // Remove pin setup trigger button from header if present
+
         const triggerBtn = document.getElementById('header-pin-trigger');
         if (triggerBtn) triggerBtn.remove();
-        
-        // Close modal and display professional success message
+
         togglePinModal(false);
 
         showNotification({
@@ -2742,10 +2752,10 @@ async function submitSecurityPinToken(event) {
             message: "Your 4-digit access PIN has been successfully registered to your account.",
             type: "success"
         });
-        
+
     } catch (error) {
         console.error("Security PIN Configuration Error:", error);
-        
+
         showNotification({
             title: "Update Failed",
             message: error.message || "Unable to save security settings. Please verify server connection.",
@@ -2753,11 +2763,13 @@ async function submitSecurityPinToken(event) {
         });
     }
 }
+
+window.submitSecurityPinToken = submitSecurityPinToken;
+
 /**
  * Renders a professional dark-themed toast notification matching the portal UI.
  */
 function showNotification({ title, message, type = 'info' }) {
-    // Check for existing container or create one
     let container = document.getElementById('toast-container');
     if (!container) {
         container = document.createElement('div');
@@ -2782,7 +2794,7 @@ function showNotification({ title, message, type = 'info' }) {
 
     const toast = document.createElement('div');
     toast.className = `pointer-events-auto border backdrop-blur-md rounded-xl p-4 shadow-2xl flex items-start space-x-3 transition-all duration-300 ease-out transform translate-y-2 opacity-0 ${badgeStyles[type] || badgeStyles.info}`;
-    
+
     toast.innerHTML = `
         <div class="text-sm font-bold pt-0.5">${iconMap[type] || 'ℹ'}</div>
         <div class="flex-1">
@@ -2793,12 +2805,10 @@ function showNotification({ title, message, type = 'info' }) {
 
     container.appendChild(toast);
 
-    // Animate in
     requestAnimationFrame(() => {
         toast.classList.remove('translate-y-2', 'opacity-0');
     });
 
-    // Auto dismiss after 4 seconds
     setTimeout(() => {
         toast.classList.add('opacity-0', 'translate-x-4');
         setTimeout(() => toast.remove(), 300);
@@ -2806,6 +2816,7 @@ function showNotification({ title, message, type = 'info' }) {
 }
 
 window.showNotification = showNotification;
+
 
 
 function startSessionWatchdog() {
