@@ -2262,61 +2262,81 @@ window.subscribeToSystemSettingsChanges();
 
 window.currentSystemFee = "50.00"; 
 
-// 📡 Fetch the dynamic fee properly from Supabase Key-Value table
+function parseFeeAmount(rawValue, fallback = 25) {
+    if (rawValue === null || rawValue === undefined) return fallback;
+    const cleaned = String(rawValue).replace(/[^\d.]/g, '');
+    const parsed = parseFloat(cleaned);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+window.applySystemFeeToUI = function () {
+    const numericFee = parseFeeAmount(window.currentSystemFee, 25);
+    const formattedFee = numericFee.toFixed(2);
+    window.currentSystemFee = formattedFee;
+
+    const amountDisplay = document.getElementById('payment-amount-display');
+    if (amountDisplay) {
+        amountDisplay.textContent = formattedFee;
+    }
+
+    return formattedFee;
+};
+
 async function synchronizeSystemConfig() {
     try {
         const { data: configRows, error } = await window.supabase
             .from('system_settings')
             .select('key, value');
-        
+
         if (error) throw error;
-        
+
         if (configRows && configRows.length > 0) {
-            // Find key-value row matching maintenance fee
-            const feeSetting = configRows.find(item => 
+            const feeSetting = configRows.find(item =>
                 item.key && (
-                    item.key.includes('registry_mainte') || 
-                    item.key.includes('maintenance_fee') || 
+                    item.key.includes('registry_mainte') ||
+                    item.key.includes('maintenance_fee') ||
                     item.key.includes('fee')
                 )
             );
 
-            if (feeSetting && feeSetting.value) {
-                window.currentSystemFee = feeSetting.value;
-            } else if (configRows[0].value) {
-                window.currentSystemFee = configRows[0].value;
-            }
+            const rawFee = (feeSetting && feeSetting.value) || configRows[0].value;
+            window.currentSystemFee = parseFeeAmount(rawFee, 25).toFixed(2);
 
             console.log("🌱 System fee synchronized from database: K" + window.currentSystemFee);
-            
-            // Sync with active UI immediately if visible
-            const amountDisplay = document.getElementById('payment-amount-display');
-            if (amountDisplay) {
-                amountDisplay.textContent = parseFloat(window.currentSystemFee).toFixed(2);
-            }
+            window.applySystemFeeToUI();
         }
     } catch (error) {
         console.error("⚠️ Failed to sync fee from backend, using fallback layout:", error);
+        window.applySystemFeeToUI();
     }
 }
+
 
 // Execute initial sync immediately
 synchronizeSystemConfig();
 
-// 🔓 Updated Payment Modal Controller — ALWAYS reads the latest window.currentSystemFee
 window.openPaymentModal = function(show = true) {
     const modal = document.getElementById('payment-modal-overlay');
     if (!modal) return;
 
     if (show) {
-        const amountDisplay = document.getElementById('payment-amount-display');
-        if (amountDisplay) {
-            // Read directly from live global variable!
-            const liveFee = window.currentSystemFee || "25.00";
-            amountDisplay.textContent = parseFloat(liveFee).toFixed(2);
+        // 1. Immediately display the current live fee
+        if (typeof window.applySystemFeeToUI === 'function') {
+            window.applySystemFeeToUI();
+        } else {
+            const amountDisplay = document.getElementById('payment-amount-display');
+            if (amountDisplay) {
+                const liveFee = String(window.currentSystemFee || "25.00").replace(/[^\d.]/g, '');
+                amountDisplay.textContent = (parseFloat(liveFee) || 25).toFixed(2);
+            }
         }
 
-        // Optional: auto-select wallet network if session has a phone number
+        // 2. Also re-sync directly from Supabase in the background every time modal opens
+        if (typeof synchronizeSystemConfig === 'function') {
+            synchronizeSystemConfig();
+        }
+
+        // Auto-select wallet network if session has a phone number
         const providerSelect = document.getElementById('lenco-wallet-provider');
         const phoneInput = document.getElementById('momo-phone-number');
         try {
