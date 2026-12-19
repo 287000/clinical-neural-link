@@ -1933,26 +1933,52 @@ window.showDashboard = async function() {
         </style>
 
         <!-- GLOBAL RESPONSIVE HEADER -->
-        <header class="fixed top-0 left-0 w-full flex justify-between items-center px-4 sm:px-6 py-3.5 z-[9999] bg-[#050b18]/90 backdrop-blur-md border-b border-slate-800/40">
-            <div class="flex items-center space-x-2.5 sm:space-x-3">
-                <div class="w-8 h-8 sm:w-9 sm:h-9 bg-blue-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-900/40">
-                    <i data-lucide="brain-circuit" class="text-white w-4 h-4 sm:w-5 sm:h-5"></i>
-                </div>
-                <h1 class="font-black text-white text-xs sm:text-sm tracking-[0.15em] sm:tracking-[0.2em] uppercase">Clinical Neural Link</h1>
-            </div>
+      <header class="fixed top-0 left-0 w-full flex justify-between items-center px-4 sm:px-6 py-3 z-[9999] bg-[#050b18]/90 backdrop-blur-md border-b border-sky-500/15 shadow-[0_10px_30px_-15px_rgba(2,6,23,0.95)]">
+    <div class="group flex items-center gap-3 select-none">
+        <!-- Main CNL Brain-Circuit Emblem -->
+        <div class="relative w-10 h-10 sm:w-11 sm:h-11 rounded-xl border border-sky-400/50 bg-[#060d1c] overflow-hidden flex items-center justify-center shadow-[0_0_24px_-6px_rgba(56,189,248,0.7)] group-hover:border-sky-300/85 transition">
+            <span class="pointer-events-none absolute inset-x-1.5 top-0 h-px bg-gradient-to-r from-transparent via-sky-200/85 to-transparent z-10"></span>
+            <img
+                src="https://raw.githubusercontent.com/287000/clinical-neural-link/main/Clinical%20Neural%20Link/Frontend/Frontend/assets/icons/Brain-circuit.png"
+                alt="Clinical Neural Link logo"
+                data-local-fallback="./assets/icons/Brain-circuit.png"
+                onerror="if (!this.dataset.triedLocal && this.dataset.localFallback) { this.dataset.triedLocal = '1'; this.src = this.dataset.localFallback; } else { this.onerror = null; this.replaceWith(Object.assign(document.createElement('span'), { className: 'text-[10px] font-black tracking-wider text-sky-300', textContent: 'CNL' })); }"
+                class="w-full h-full object-cover scale-105 group-hover:scale-110 transition-transform duration-200"
+            />
+        </div>
 
-            <!-- Header Status Badges -->
-            <div id="terminal-identity-rack" class="hidden sm:flex items-center justify-center transition-all duration-300">
-                ${identityRackHTML}
+        <!-- Two-Tier Brand Lockup -->
+        <div class="leading-none">
+            <div class="flex items-center gap-1.5 mb-1">
+                <span class="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.26em] text-sky-400">
+                    Medical Registry
+                </span>
+                <span class="hidden md:inline-block w-1 h-1 rounded-full bg-sky-400/70"></span>
+                <span class="hidden md:inline-block text-[9px] font-semibold uppercase tracking-[0.2em] text-slate-500">
+                    CNL
+                </span>
             </div>
-            
-           <button type="button" onclick="window.logout(event)" 
-                    title="Logout"
-                    aria-label="Logout"
-                    class="w-11 h-11 bg-blue-950/60 hover:bg-rose-950/60 text-blue-200 hover:text-rose-300 border border-blue-800/50 hover:border-rose-800/60 rounded-xl flex items-center justify-center transition cursor-pointer active:scale-95 shadow-sm">
-                    <i data-lucide="log-out" class="w-5 h-5"></i>
-                </button>
-        </header>
+            <h1 class="font-black text-sm sm:text-base tracking-[0.16em] uppercase bg-gradient-to-r from-white via-slate-100 to-sky-200 bg-clip-text text-transparent">
+                Clinical Neural Link
+            </h1>
+        </div>
+    </div>
+
+    <!-- Header Status Badges -->
+    <div id="terminal-identity-rack" class="hidden sm:flex items-center justify-center transition-all duration-300">
+        ${identityRackHTML}
+    </div>
+
+    <button type="button" onclick="window.logout(event)"
+        title="Logout"
+        aria-label="Logout"
+        class="w-11 h-11 bg-blue-950/60 hover:bg-rose-950/60 text-blue-200 hover:text-rose-300 border border-blue-800/50 hover:border-rose-800/60 rounded-xl flex items-center justify-center transition cursor-pointer active:scale-95 shadow-sm">
+        <i data-lucide="log-out" class="w-5 h-5"></i>
+    </button>
+</header>
+
+
+
 
         <!-- DESKTOP PC SIDEBAR -->
         <aside id="sidebar-container" class="hidden md:flex w-80 h-full border-r border-slate-800/60 bg-[#070e1e]/60 p-6 flex-col justify-between z-40">
@@ -1962,63 +1988,95 @@ window.showDashboard = async function() {
                 </div>
                 
                 <nav class="flex flex-col space-y-2" id="program-nav">
-                   <button onclick="selectProgram('mbchb')" class="w-full text-left bg-[#070e1e] hover:bg-blue-600/10 border border-slate-800 hover:border-blue-500/40 p-3 rounded-xl transition-all flex items-center justify-between group shadow-lg cursor-pointer">
-    <div class="flex items-center space-x-2.5 min-w-0 pr-1">
-        <div class="w-8 h-8 shrink-0 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+                  <button onclick="selectProgram('mbchb')" class="group relative w-full overflow-hidden rounded-xl border border-sky-400/30 bg-gradient-to-br from-sky-500/15 via-blue-600/10 to-[#070e1e] hover:from-sky-500/25 hover:via-blue-600/20 hover:border-sky-400/65 p-3 text-left shadow-[0_0_16px_-8px_rgba(56,189,248,0.35)] hover:shadow-[0_0_22px_-5px_rgba(56,189,248,0.55)] transition-all duration-200 flex items-center justify-between cursor-pointer">
+    <span class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-300/50 to-transparent"></span>
+    <div class="relative flex items-center space-x-2.5 min-w-0 pr-1">
+        <div class="w-8 h-8 shrink-0 rounded-lg bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300 group-hover:scale-105 group-hover:bg-sky-500/25 transition">
             <i data-lucide="stethoscope" class="w-4 h-4"></i>
         </div>
         <div class="truncate">
             <h3 class="text-xs font-black text-white uppercase tracking-tight truncate">MBCHB, BDS and CM</h3>
-            <p class="text-[9px] text-slate-400 mt-0.5 truncate">Medicine, Dental & Clinical Medicine</p>
+            <p class="text-[9px] text-sky-100/70 mt-0.5 truncate">Medicine, Dental & Clinical Medicine</p>
         </div>
     </div>
-    <i data-lucide="chevron-right" class="w-4 h-4 shrink-0 text-slate-500 group-hover:text-blue-400 transition-colors"></i>
+    <i data-lucide="chevron-right" class="relative w-4 h-4 shrink-0 text-sky-300/70 group-hover:text-sky-200 group-hover:translate-x-0.5 transition-all"></i>
 </button>
 
-<button onclick="selectProgram('biomedical')" class="w-full text-left bg-[#070e1e] hover:bg-blue-600/10 border border-slate-800 hover:border-blue-500/40 p-3 rounded-xl transition-all flex items-center justify-between group shadow-lg cursor-pointer">
-    <div class="flex items-center space-x-2.5 min-w-0 pr-1">
-        <div class="w-8 h-8 shrink-0 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+<button onclick="selectProgram('biomedical')" class="group relative w-full overflow-hidden rounded-xl border border-sky-400/30 bg-gradient-to-br from-sky-500/15 via-blue-600/10 to-[#070e1e] hover:from-sky-500/25 hover:via-blue-600/20 hover:border-sky-400/65 p-3 text-left shadow-[0_0_16px_-8px_rgba(56,189,248,0.35)] hover:shadow-[0_0_22px_-5px_rgba(56,189,248,0.55)] transition-all duration-200 flex items-center justify-between cursor-pointer">
+    <span class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-300/50 to-transparent"></span>
+    <div class="relative flex items-center space-x-2.5 min-w-0 pr-1">
+        <div class="w-8 h-8 shrink-0 rounded-lg bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300 group-hover:scale-105 group-hover:bg-sky-500/25 transition">
             <i data-lucide="microscope" class="w-4 h-4"></i>
         </div>
         <div class="truncate">
             <h3 class="text-xs font-black text-white uppercase tracking-tight truncate">Biomedical Science</h3>
-            <p class="text-[9px] text-slate-400 mt-0.5 truncate">Laboratory & Clinical Diagnostics</p>
+            <p class="text-[9px] text-sky-100/70 mt-0.5 truncate">Laboratory & Clinical Diagnostics</p>
         </div>
     </div>
-    <i data-lucide="chevron-right" class="w-4 h-4 shrink-0 text-slate-500 group-hover:text-blue-400 transition-colors"></i>
+    <i data-lucide="chevron-right" class="relative w-4 h-4 shrink-0 text-sky-300/70 group-hover:text-sky-200 group-hover:translate-x-0.5 transition-all"></i>
 </button>
 
-<button onclick="selectProgram('public_health')" class="w-full text-left bg-[#070e1e] hover:bg-blue-600/10 border border-slate-800 hover:border-blue-500/40 p-3 rounded-xl transition-all flex items-center justify-between group shadow-lg cursor-pointer">
-    <div class="flex items-center space-x-2.5 min-w-0 pr-1">
-        <div class="w-8 h-8 shrink-0 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+<button onclick="selectProgram('public_health')" class="group relative w-full overflow-hidden rounded-xl border border-sky-400/30 bg-gradient-to-br from-sky-500/15 via-blue-600/10 to-[#070e1e] hover:from-sky-500/25 hover:via-blue-600/20 hover:border-sky-400/65 p-3 text-left shadow-[0_0_16px_-8px_rgba(56,189,248,0.35)] hover:shadow-[0_0_22px_-5px_rgba(56,189,248,0.55)] transition-all duration-200 flex items-center justify-between cursor-pointer">
+    <span class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-300/50 to-transparent"></span>
+    <div class="relative flex items-center space-x-2.5 min-w-0 pr-1">
+        <div class="w-8 h-8 shrink-0 rounded-lg bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300 group-hover:scale-105 group-hover:bg-sky-500/25 transition">
             <i data-lucide="activity" class="w-4 h-4"></i>
         </div>
         <div class="truncate">
             <h3 class="text-xs font-black text-white uppercase tracking-tight truncate">Public Health</h3>
-            <p class="text-[9px] text-slate-400 mt-0.5 truncate">Epidemiology & Health Systems</p>
+            <p class="text-[9px] text-sky-100/70 mt-0.5 truncate">Epidemiology & Health Systems</p>
         </div>
     </div>
-    <i data-lucide="chevron-right" class="w-4 h-4 shrink-0 text-slate-500 group-hover:text-blue-400 transition-colors"></i>
+    <i data-lucide="chevron-right" class="relative w-4 h-4 shrink-0 text-sky-300/70 group-hover:text-sky-200 group-hover:translate-x-0.5 transition-all"></i>
 </button>
 
-<button onclick="selectProgram('environmental')" class="w-full text-left bg-[#070e1e] hover:bg-blue-600/10 border border-slate-800 hover:border-blue-500/40 p-3 rounded-xl transition-all flex items-center justify-between group shadow-lg cursor-pointer">
-    <div class="flex items-center space-x-2.5 min-w-0 pr-1">
-        <div class="w-8 h-8 shrink-0 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+<button onclick="selectProgram('environmental')" class="group relative w-full overflow-hidden rounded-xl border border-sky-400/30 bg-gradient-to-br from-sky-500/15 via-blue-600/10 to-[#070e1e] hover:from-sky-500/25 hover:via-blue-600/20 hover:border-sky-400/65 p-3 text-left shadow-[0_0_16px_-8px_rgba(56,189,248,0.35)] hover:shadow-[0_0_22px_-5px_rgba(56,189,248,0.55)] transition-all duration-200 flex items-center justify-between cursor-pointer">
+    <span class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-300/50 to-transparent"></span>
+    <div class="relative flex items-center space-x-2.5 min-w-0 pr-1">
+        <div class="w-8 h-8 shrink-0 rounded-lg bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300 group-hover:scale-105 group-hover:bg-sky-500/25 transition">
             <i data-lucide="leaf" class="w-4 h-4"></i>
         </div>
         <div class="truncate">
             <h3 class="text-xs font-black text-white uppercase tracking-tight truncate">Environmental Health</h3>
-            <p class="text-[9px] text-slate-400 mt-0.5 truncate">Occupational & Environmental Core</p>
+            <p class="text-[9px] text-sky-100/70 mt-0.5 truncate">Occupational & Environmental Core</p>
         </div>
     </div>
-    <i data-lucide="chevron-right" class="w-4 h-4 shrink-0 text-slate-500 group-hover:text-blue-400 transition-colors"></i>
+    <i data-lucide="chevron-right" class="relative w-4 h-4 shrink-0 text-sky-300/70 group-hover:text-sky-200 group-hover:translate-x-0.5 transition-all"></i>
 </button>
+
                 </nav>
             </div>
 
-            <div id="sidebar-profile" class="border-t border-slate-800/60 pt-4 text-[10px] text-slate-500 uppercase font-black tracking-wider">
-                System Initialized
+           <div id="sidebar-profile" class="border-t border-slate-800/60 pt-4">
+    <button
+    type="button"
+    id="btn-open-student-manual"
+    onclick="window.openHandbookOverlay && window.openHandbookOverlay()"
+    class="group relative w-full overflow-hidden rounded-xl border border-sky-400/40 bg-gradient-to-br from-sky-500/20 via-blue-600/15 to-slate-900/90 hover:from-sky-500/30 hover:via-blue-600/25 hover:border-sky-400/80 px-3 py-3 text-left shadow-[0_0_20px_-6px_rgba(56,189,248,0.45)] hover:shadow-[0_0_26px_-4px_rgba(56,189,248,0.7)] transition-all duration-200 cursor-pointer"
+>
+    <!-- subtle top sheen -->
+    <span class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-sky-300/70 to-transparent"></span>
+
+    <div class="relative flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <span class="shrink-0 w-8 h-8 rounded-lg border border-sky-400/40 bg-sky-500/20 flex items-center justify-center shadow-inner group-hover:scale-105 group-hover:bg-sky-500/30 transition">
+                <i data-lucide="book-open" class="w-4 h-4 text-sky-300"></i>
+            </span>
+            <div class="min-w-0">
+                <div class="text-[11px] font-black uppercase tracking-wider text-white truncate">
+                    CNL Student Guide
+                </div>
+                <div class="text-[10px] font-medium text-sky-200/80 truncate">
+                    Official System Guide
+                </div>
             </div>
+        </div>
+        <i data-lucide="arrow-right" class="w-4 h-4 text-sky-300 shrink-0 group-hover:translate-x-0.5 transition-transform"></i>
+    </div>
+</button>
+
+</div>
+
         </aside>
 
         <!-- MAIN DASHBOARD CONTENT (Dynamic Responsive Center Space) -->
@@ -3159,48 +3217,55 @@ function showAdminWorkspace() {
 </button>
         </header>
 
-        <aside id="sidebar-container" class="w-80 h-full border-r border-slate-800/60 bg-[#070e1e]/60 p-6 flex flex-col justify-between z-40">
-            <div class="space-y-6 w-full">
-                <div class="text-[9px] font-black text-blue-500 uppercase tracking-[0.3em] mb-4 px-2">
-                    Admin Utilities
-                </div>
-                
-                <nav class="flex flex-col space-y-1 w-full">
-                    <button onclick="switchAdminWorkspace('notes')" id="admin-nav-notes"
-                        class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl border border-transparent text-left transition-all duration-200 group text-slate-400 hover:text-slate-200 hover:bg-slate-900/40 cursor-pointer">
-                        <i data-lucide="file-text" class="w-4 h-4 text-slate-500 group-hover:text-blue-400 transition-colors"></i>
-                        <span class="text-xs font-black uppercase tracking-wider">Create Course Notes</span>
-                    </button>
+       <aside id="sidebar-container" class="w-80 h-full border-r border-slate-800/60 bg-[#070e1e]/60 p-6 flex flex-col justify-between z-40">
+    <div class="space-y-6 w-full">
+        <div class="text-[9px] font-black text-blue-500 uppercase tracking-[0.3em] mb-4 px-2">
+            Admin Utilities
+        </div>
+        
+        <nav class="flex flex-col space-y-1 w-full">
+            <button onclick="switchAdminWorkspace('notes')" id="admin-nav-notes"
+                class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl border border-transparent text-left transition-all duration-200 group text-slate-400 hover:text-slate-200 hover:bg-slate-900/40 cursor-pointer">
+                <i data-lucide="file-text" class="w-4 h-4 text-slate-500 group-hover:text-blue-400 transition-colors"></i>
+                <span class="text-xs font-black uppercase tracking-wider">Create Course Notes</span>
+            </button>
 
-                    <button onclick="switchAdminWorkspace('quizzes')" id="admin-nav-quizzes"
-                        class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl border border-transparent text-left transition-all duration-200 group text-slate-400 hover:text-slate-200 hover:bg-slate-900/40 cursor-pointer">
-                        <i data-lucide="help-circle" class="w-4 h-4 text-slate-500 group-hover:text-amber-500 transition-colors"></i>
-                        <span class="text-xs font-black uppercase tracking-wider">Create Quiz Mode</span>
-                    </button>
+            <button onclick="switchAdminWorkspace('quizzes')" id="admin-nav-quizzes"
+                class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl border border-transparent text-left transition-all duration-200 group text-slate-400 hover:text-slate-200 hover:bg-slate-900/40 cursor-pointer">
+                <i data-lucide="help-circle" class="w-4 h-4 text-slate-500 group-hover:text-amber-500 transition-colors"></i>
+                <span class="text-xs font-black uppercase tracking-wider">Create Quiz Mode</span>
+            </button>
 
-                    <button onclick="if(typeof window.renderPortalControlSystemView === 'function'){ window.renderPortalControlSystemView(); }" id="admin-nav-security"
-                        class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl border border-transparent text-left transition-all duration-200 group text-slate-400 hover:text-purple-400 hover:bg-purple-950/10 border border-transparent hover:border-purple-500/10 cursor-pointer">
-                        <i data-lucide="sliders" class="w-4 h-4 text-slate-500 group-hover:text-purple-400 transition-colors"></i>
-                        <span class="text-xs font-black uppercase tracking-wider">Portal Control System</span>
-                    </button>
+            <button onclick="if(typeof window.renderPortalControlSystemView === 'function'){ window.renderPortalControlSystemView(); }" id="admin-nav-security"
+                class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl border border-transparent text-left transition-all duration-200 group text-slate-400 hover:text-purple-400 hover:bg-purple-950/10 border border-transparent hover:border-purple-500/10 cursor-pointer">
+                <i data-lucide="sliders" class="w-4 h-4 text-slate-500 group-hover:text-purple-400 transition-colors"></i>
+                <span class="text-xs font-black uppercase tracking-wider">Portal Control System</span>
+            </button>
 
-                    <button onclick="switchAdminWorkspace('design_hub')" id="admin-nav-design-hub"
-                        class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl border border-transparent text-left transition-all duration-200 group text-slate-400 hover:text-emerald-400 hover:bg-emerald-950/10 border border-transparent hover:border-emerald-500/10 cursor-pointer">
-                        <i data-lucide="palette" class="w-4 h-4 text-slate-500 group-hover:text-emerald-400 transition-colors"></i>
-                        <span class="text-xs font-black uppercase tracking-wider">Design Hub</span>
-                    </button>
-                </nav>
+            <button onclick="switchAdminWorkspace('design_hub')" id="admin-nav-design-hub"
+                class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl border border-transparent text-left transition-all duration-200 group text-slate-400 hover:text-emerald-400 hover:bg-emerald-950/10 border border-transparent hover:border-emerald-500/10 cursor-pointer">
+                <i data-lucide="palette" class="w-4 h-4 text-slate-500 group-hover:text-emerald-400 transition-colors"></i>
+                <span class="text-xs font-black uppercase tracking-wider">Design Hub</span>
+            </button>
 
-                <div class="mt-6 p-4 bg-slate-900/40 rounded-xl border border-slate-800/60 mx-2">
-                    <span class="text-[9px] font-black text-slate-500 uppercase tracking-widest block mb-1">Terminal Status</span>
-                    <p class="text-[10px] text-slate-400 leading-relaxed normal-case">Select a utility deck above to initialize database injection workflows.</p>
-                </div>
-            </div>
-            
-            <div class="border-t border-slate-800/60 pt-4 text-[10px] text-slate-600 uppercase font-black tracking-wider w-full">
-                Terminal Status: Active
-            </div>
-        </aside>
+            <button onclick="openHandbookStudio()" id="admin-nav-handbook"
+                class="w-full flex items-center space-x-3 px-4 py-3 rounded-xl border border-transparent text-left transition-all duration-200 group text-slate-400 hover:text-sky-400 hover:bg-sky-950/10 hover:border-sky-500/10 cursor-pointer">
+                <i data-lucide="book-open" class="w-4 h-4 text-slate-500 group-hover:text-sky-400 transition-colors"></i>
+                <span class="text-xs font-black uppercase tracking-wider">Student System Manual</span>
+            </button>
+        </nav>
+
+        <div class="mt-6 p-4 bg-slate-900/40 rounded-xl border border-slate-800/60 mx-2">
+            <span class="text-[9px] font-black text-slate-500 uppercase tracking-widest block mb-1">Terminal Status</span>
+            <p class="text-[10px] text-slate-400 leading-relaxed normal-case">Select a utility deck above to initialize database injection workflows.</p>
+        </div>
+    </div>
+    
+    <div class="border-t border-slate-800/60 pt-4 text-[10px] text-slate-600 uppercase font-black tracking-wider w-full">
+        Terminal Status: Active
+    </div>
+</aside>
+
 
         <main id="dashboard-content" class="flex-1 h-full flex items-center justify-center p-8 overflow-y-auto">
             <div class="text-center space-y-4 max-w-sm">
