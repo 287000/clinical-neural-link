@@ -1310,6 +1310,14 @@ window.renderLogin = function() {
         window.loginSlideshowTimer = null;
     }
 
+    // Remove stale phone modal & Escape listener from any prior render
+    const existingModal = document.getElementById('cnl-phone-modal');
+    if (existingModal) existingModal.remove();
+    if (window.cnlPhoneModalEscHandler) {
+        document.removeEventListener('keydown', window.cnlPhoneModalEscHandler);
+        window.cnlPhoneModalEscHandler = null;
+    }
+
     // 1. Wipe persistent inline layout overrides
     viewport.removeAttribute('style');
     if (viewport.parentElement) {
@@ -1328,7 +1336,7 @@ window.renderLogin = function() {
         academicSidebar.classList.add('hidden');
     }
 
-    // 3. Fullscreen flex layout
+    // 3. Fullscreen flex layout (centered column for card + contact pill)
     viewport.className = "w-full h-full min-h-screen relative overflow-hidden flex items-center justify-center p-4 sm:p-6 bg-[#050b18]";
 
     // Generate slideshow layer elements
@@ -1342,6 +1350,10 @@ window.renderLogin = function() {
         </div>
     `).join('');
 
+    const phoneDisplay = '+260 973614145';
+    const phoneHref = 'tel:+260973614145';
+    const emailAddress = 'support.clinicalneurallink@gmail.com';
+
     viewport.innerHTML = `
         <!-- CBU-SOM Campus Auto-Rotating Background Container -->
         <div id="login-bg-container" class="absolute inset-0 w-full h-full z-0 overflow-hidden">
@@ -1350,87 +1362,222 @@ window.renderLogin = function() {
             <div class="absolute inset-0 z-20 bg-slate-950/35 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/50"></div>
         </div>
 
-     <!-- Mobile Login Modal Container (< sm) -->
-<div id="login-container-mobile" class="relative z-30 w-full flex sm:hidden justify-center animate-in fade-in zoom-in duration-700">
-    <div class="bg-slate-950/70 backdrop-blur-xl px-4 py-6 rounded-2xl shadow-2xl w-full max-w-[268px] border border-slate-700/60 shadow-blue-950/80">
-        <div class="flex justify-center mb-3.5">
-            <img src="../assets/icons/cbu_logo.png" alt="CBU Logo" class="h-16 w-auto object-contain mix-blend-screen drop-shadow-2xl">
-        </div>
-        <div class="text-center mb-5">
-            <h1 class="text-xl font-black text-white tracking-tight uppercase">Access Portal</h1>
-            <p class="text-[9px] font-bold text-blue-400 uppercase tracking-wider mt-1 leading-snug">Michael Chilufya Sata School of Medicine</p>
-        </div>
+        <!-- Centered Portal Stack (Card + Anchored Contact Pill) -->
+        <div class="relative z-30 w-full flex flex-col items-center gap-4 animate-in fade-in zoom-in duration-700">
+            <!-- Mobile Login Modal Container (< sm) -->
+            <div id="login-container-mobile" class="w-full flex sm:hidden justify-center">
+                <div class="bg-slate-950/70 backdrop-blur-xl px-4 py-6 rounded-2xl shadow-2xl w-full max-w-[268px] border border-slate-700/60 shadow-blue-950/80">
+                    <div class="flex justify-center mb-3.5">
+                        <img src="../assets/icons/cbu_logo.png" alt="CBU Logo" class="h-16 w-auto object-contain mix-blend-screen drop-shadow-2xl">
+                    </div>
+                    <div class="text-center mb-5">
+                        <h1 class="text-xl font-black text-white tracking-tight uppercase">Access Portal</h1>
+                        <p class="text-[9px] font-bold text-blue-400 uppercase tracking-wider mt-1 leading-snug">Michael Chilufya Sata School of Medicine</p>
+                    </div>
 
-        <form id="login-form-mobile" class="flex flex-col">
-            <input type="text" id="login-full-name-mobile" placeholder="Full Name" required autocomplete="off"
-                class="border px-3 py-2.5 rounded-xl mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-900/80 text-white border-slate-700/80 text-sm placeholder-slate-400 backdrop-blur-md transition">
+                    <form id="login-form-mobile" class="flex flex-col">
+                        <input type="text" id="login-full-name-mobile" placeholder="Full Name" required autocomplete="off"
+                            class="border px-3 py-2.5 rounded-xl mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-900/80 text-white border-slate-700/80 text-sm placeholder-slate-400 backdrop-blur-md transition">
 
-            <div class="relative w-full mb-5">
-                <input type="password" id="login-student-number-mobile" placeholder="Student Number" required autocomplete="off"
-                    class="w-full border px-3 py-2.5 pr-9 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-900/80 text-white border-slate-700/80 text-sm placeholder-slate-400 backdrop-blur-md transition">
+                        <div class="relative w-full mb-5">
+                            <input type="password" id="login-student-number-mobile" placeholder="Student Number" required autocomplete="off"
+                                class="w-full border px-3 py-2.5 pr-9 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-900/80 text-white border-slate-700/80 text-sm placeholder-slate-400 backdrop-blur-md transition">
 
-                <button type="button" onclick="window.toggleStudentNumberVisibility('mobile')"
-                    class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white focus:outline-none p-1 transition"
-                    aria-label="Toggle Student Number Visibility">
-                    <span id="eye-icon-container-mobile">
-                        <i data-lucide="eye" class="w-4 h-4"></i>
-                    </span>
-                </button>
+                            <button type="button" onclick="window.toggleStudentNumberVisibility('mobile')"
+                                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white focus:outline-none p-1 transition"
+                                aria-label="Toggle Student Number Visibility">
+                                <span id="eye-icon-container-mobile">
+                                    <i data-lucide="eye" class="w-4 h-4"></i>
+                                </span>
+                            </button>
+                        </div>
+
+                        <button type="submit"
+                            class="bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl py-2.5 shadow-lg shadow-blue-600/30 transition duration-200 text-sm cursor-pointer active:scale-[0.98]">
+                            Enter Portal
+                        </button>
+                    </form>
+                </div>
             </div>
 
-            <button type="submit"
-                class="bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl py-2.5 shadow-lg shadow-blue-600/30 transition duration-200 text-sm cursor-pointer active:scale-[0.98]">
-                Enter Portal
-            </button>
-        </form>
-    </div>
-</div>
+            <!-- Desktop / PC Login Modal Container (>= sm) -->
+            <div id="login-container" class="w-full hidden sm:flex justify-center">
+                <div class="bg-slate-950/70 backdrop-blur-xl px-6 py-8 sm:p-12 rounded-3xl shadow-2xl w-[90%] sm:w-full max-w-md border border-slate-700/60 shadow-blue-950/80">
+                    <!-- Transparent blend logo directly fronting the card -->
+                    <div class="flex justify-center mb-6">
+                        <img src="../assets/icons/cbu_logo.png" alt="CBU Logo" class="h-28 w-auto object-contain mix-blend-screen drop-shadow-2xl">
+                    </div>
+                    <div class="text-center mb-8">
+                        <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight uppercase">Access Portal</h1>
+                        <p class="text-[11px] font-bold text-blue-400 uppercase tracking-widest mt-1">Michael Chilufya Sata School of Medicine</p>
+                    </div>
 
-<!-- Desktop / PC Login Modal Container (>= sm) -->
-<div id="login-container" class="relative z-30 w-full hidden sm:flex justify-center animate-in fade-in zoom-in duration-700">
-    <div class="bg-slate-950/70 backdrop-blur-xl px-6 py-8 sm:p-12 rounded-3xl shadow-2xl w-[90%] sm:w-full max-w-md border border-slate-700/60 shadow-blue-950/80">
-        
-      <!-- Transparent blend logo directly fronting the card -->
-        <div class="flex justify-center mb-6">
-            <img src="../assets/icons/cbu_logo.png" alt="CBU Logo" class="h-28 w-auto object-contain mix-blend-screen drop-shadow-2xl">
-        </div>
-        <div class="text-center mb-8">
-            <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight uppercase">Access Portal</h1>
-            <p class="text-[11px] font-bold text-blue-400 uppercase tracking-widest mt-1">Michael Chilufya Sata School of Medicine</p>
-        </div>
-        
-        <form id="login-form" class="flex flex-col">
-            <input type="text" id="login-full-name" placeholder="Full Name" required autocomplete="off"
-                class="border p-4 rounded-xl mb-5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-900/80 text-white border-slate-700/80 text-base placeholder-slate-400 backdrop-blur-md transition">
-            
-            <!-- Password-masked Student Number input with eye toggle button -->
-            <div class="relative w-full mb-8">
-                <input type="password" id="login-student-number" placeholder="Student Number" required autocomplete="off"
-                    class="w-full border p-4 pr-12 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-900/80 text-white border-slate-700/80 text-base placeholder-slate-400 backdrop-blur-md transition">
-                
-                <button type="button" onclick="window.toggleStudentNumberVisibility('desktop')" 
-                    class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white focus:outline-none p-1 transition"
-                    aria-label="Toggle Student Number Visibility">
-                    <span id="eye-icon-container">
-                        <i data-lucide="eye" class="w-5 h-5"></i>
-                    </span>
-                </button>
+                    <form id="login-form" class="flex flex-col">
+                        <input type="text" id="login-full-name" placeholder="Full Name" required autocomplete="off"
+                            class="border p-4 rounded-xl mb-5 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-900/80 text-white border-slate-700/80 text-base placeholder-slate-400 backdrop-blur-md transition">
+
+                        <!-- Password-masked Student Number input with eye toggle button -->
+                        <div class="relative w-full mb-8">
+                            <input type="password" id="login-student-number" placeholder="Student Number" required autocomplete="off"
+                                class="w-full border p-4 pr-12 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-slate-900/80 text-white border-slate-700/80 text-base placeholder-slate-400 backdrop-blur-md transition">
+
+                            <button type="button" onclick="window.toggleStudentNumberVisibility('desktop')"
+                                class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white focus:outline-none p-1 transition"
+                                aria-label="Toggle Student Number Visibility">
+                                <span id="eye-icon-container">
+                                    <i data-lucide="eye" class="w-5 h-5"></i>
+                                </span>
+                            </button>
+                        </div>
+
+                        <button type="submit"
+                            class="bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl py-4 shadow-lg shadow-blue-600/30 transition duration-200 text-lg cursor-pointer active:scale-[0.98]">
+                            Enter Portal
+                        </button>
+                    </form>
+                </div>
             </div>
-            
-            <button type="submit"
-                class="bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl py-4 shadow-lg shadow-blue-600/30 transition duration-200 text-lg cursor-pointer active:scale-[0.98]">
-                Enter Portal
-            </button>
-        </form>
 
-    </div>
-</div>
+            <!-- Anchored Glass Verification & Contact Pill -->
+            <footer
+                aria-label="Official contact details"
+                class="w-full max-w-[268px] sm:max-w-md flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 rounded-2xl sm:rounded-full border border-slate-700/60 bg-slate-950/70 backdrop-blur-xl px-4 sm:px-5 py-2.5 text-[11px] sm:text-xs text-slate-300 shadow-2xl shadow-blue-950/60"
+            >
+                <a
+                    href="${phoneHref}"
+                    onclick="window.handleCnlPhoneClick(event)"
+                    class="inline-flex items-center gap-1.5 text-slate-200 hover:text-sky-300 transition whitespace-nowrap cursor-pointer"
+                >
+                    <i data-lucide="phone-call" class="w-3.5 h-3.5 text-blue-400 shrink-0"></i>
+                    <span>${phoneDisplay}</span>
+                </a>
+
+                <span class="hidden sm:inline-block h-3.5 w-px bg-slate-700/80" aria-hidden="true"></span>
+
+                <span class="inline-flex items-center gap-1.5 text-slate-200 whitespace-nowrap select-all">
+                    <i data-lucide="mail" class="w-3.5 h-3.5 text-blue-400 shrink-0"></i>
+                    <span>${emailAddress}</span>
+                </span>
+            </footer>
+        </div>
+
+        <!-- Desktop Phone Info Modal (hidden until triggered on non-mobile devices) -->
+        <div
+            id="cnl-phone-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="cnl-phone-modal-title"
+            class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4"
+        >
+            <div class="w-full max-w-sm rounded-2xl border border-slate-700/70 bg-slate-900/95 p-6 text-slate-100 shadow-2xl">
+                <div class="flex items-start justify-between gap-3 mb-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/15 text-blue-400 border border-blue-500/30">
+                            <i data-lucide="smartphone" class="w-4 h-4"></i>
+                        </span>
+                        <div>
+                            <h2 id="cnl-phone-modal-title" class="text-sm font-bold text-white">Call Using Your Phone</h2>
+                            <p class="text-[11px] text-slate-400">Clinical Neural Link Support</p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        onclick="window.closeCnlPhoneModal()"
+                        class="text-slate-400 hover:text-white p-1 rounded-lg transition cursor-pointer"
+                        aria-label="Close modal"
+                    >
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <p class="text-xs text-slate-300 leading-relaxed mb-4">
+                    Laptops and desktop browsers usually can't place cellular calls directly. Use your phone to dial the number below:
+                </p>
+
+                <div class="flex items-center justify-between gap-2 rounded-xl border border-slate-700/80 bg-slate-950/80 px-3.5 py-2.5 mb-4">
+                    <span class="font-mono text-sm text-sky-300 select-all">${phoneDisplay}</span>
+                    <button
+                        type="button"
+                        id="cnl-copy-phone-btn"
+                        onclick="window.copyCnlContact('${phoneDisplay.replace(/\s+/g, '')}', 'cnl-copy-phone-btn')"
+                        class="inline-flex items-center gap-1 rounded-lg bg-slate-800 hover:bg-slate-700 px-2.5 py-1 text-xs font-medium text-slate-200 transition cursor-pointer"
+                    >
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Copy</span>
+                    </button>
+                </div>
+
+                <div class="flex justify-end text-xs">
+                    <button
+                        type="button"
+                        onclick="window.closeCnlPhoneModal()"
+                        class="rounded-xl bg-blue-600 hover:bg-blue-500 px-4 py-2 font-semibold text-white transition cursor-pointer"
+                    >
+                        Got it
+                    </button>
+                </div>
+            </div>
+        </div>
     `;
 
     // Initialize Lucide icons
     if (window.lucide) {
         lucide.createIcons();
     }
+
+    // Phone & copy helpers
+    window.handleCnlPhoneClick = function(event) {
+        const isCoarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        const isMobileUA = /Android|iPhone|iPad|iPod|IEMobile|Opera Mini/i.test(navigator.userAgent || '');
+        if (isCoarsePointer || isMobileUA) {
+            return; // Let mobile/touch devices open the dialer normally
+        }
+        event.preventDefault();
+        const modal = document.getElementById('cnl-phone-modal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+    };
+
+    window.closeCnlPhoneModal = function() {
+        const modal = document.getElementById('cnl-phone-modal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    };
+
+    window.copyCnlContact = async function(value, buttonId) {
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                await navigator.clipboard.writeText(value);
+            }
+            const btn = document.getElementById(buttonId);
+            if (btn) {
+                const original = btn.innerHTML;
+                btn.innerHTML = '<span>Copied</span>';
+                setTimeout(() => {
+                    btn.innerHTML = original;
+                    if (window.lucide) lucide.createIcons();
+                }, 1800);
+            }
+        } catch (_) {
+            // Fallback: user can still select-all the monospace number
+        }
+    };
+
+    const phoneModal = document.getElementById('cnl-phone-modal');
+    if (phoneModal) {
+        phoneModal.addEventListener('click', (e) => {
+            if (e.target === phoneModal) window.closeCnlPhoneModal();
+        });
+    }
+
+    window.cnlPhoneModalEscHandler = function(e) {
+        if (e.key === 'Escape') window.closeCnlPhoneModal();
+    };
+    document.addEventListener('keydown', window.cnlPhoneModalEscHandler);
 
     // Start 7-second slideshow loop if multiple images are available
     if (images.length > 1) {
@@ -1441,17 +1588,14 @@ window.renderLogin = function() {
                 clearInterval(window.loginSlideshowTimer);
                 return;
             }
-            // Hide previous image layer
             layers[currentIndex].classList.remove('opacity-100', 'z-10');
             layers[currentIndex].classList.add('opacity-0', 'z-0');
 
-            // Advance index
             currentIndex = (currentIndex + 1) % layers.length;
 
-            // Reveal next image layer
             layers[currentIndex].classList.remove('opacity-0', 'z-0');
             layers[currentIndex].classList.add('opacity-100', 'z-10');
-        }, 7000); // 7 seconds interval
+        }, 7000);
     }
 
     // Keep mobile & desktop inputs mirrored so window.handlePortalLogin() always reads the latest values
@@ -1490,6 +1634,7 @@ window.renderLogin = function() {
         }
     });
 };
+
 // ==========================================
 // 🔔 ADVANCED DYNAMIC TOAST NOTIFICATION ENGINE
 // ==========================================
