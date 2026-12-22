@@ -2539,6 +2539,14 @@ window.initiateLencoPayment = async function(e) {
         console.warn("⚠️ Failed to parse session storage:", err);
     }
 
+    const currentAmount = Number(window.currentSystemFee ?? 35.00);
+    if (!Number.isFinite(currentAmount) || currentAmount <= 0) {
+        if (typeof window.showToast === 'function') {
+            window.showToast("INVALID AMOUNT", "System fee is not configured properly.", "error");
+        }
+        return;
+    }
+
     if (payBtn) {
         payBtn.disabled = true;
         payBtn.classList.add('opacity-50', 'cursor-not-allowed');
@@ -2547,13 +2555,12 @@ window.initiateLencoPayment = async function(e) {
         payBtnLabel.innerText = "Dispatching Payment Prompt...";
     }
 
-    const currentAmount = parseFloat(window.currentSystemFee || "35.00");
     const paymentReference = `CNL-${activeStudentNumber}-${Date.now()}`.replace(/[^a-zA-Z0-9._-]/g, '');
 
     try {
         console.log(`📡 Requesting Lenco MoMo push (${operator}) for Student: ${activeStudentNumber}`);
 
-        // 🎯 1. Update local UI memory & DOM to 'PROCESSING' immediately!
+        // 1. Update local UI memory & DOM to 'PROCESSING' immediately
         if (typeof window.updatePaymentBadgeUI === 'function') {
             window.updatePaymentBadgeUI('PROCESSING');
         }
@@ -2569,8 +2576,8 @@ window.initiateLencoPayment = async function(e) {
             window.openPaymentModal(false);
         }
 
-        // 4. Invoke deployed lenco-pay Edge Function (rename to 'momo-pay' if keeping existing function name)
-        const { data: edgeData, error: edgeError } = await window.supabase.functions.invoke('lenco-pay', {
+        // 4. Invoke deployed momo-pay Edge Function
+        const { data: edgeData, error: edgeError } = await window.supabase.functions.invoke('momo-pay', {
             body: {
                 studentNumber: activeStudentNumber,
                 phoneNumber: cleanPhone,
