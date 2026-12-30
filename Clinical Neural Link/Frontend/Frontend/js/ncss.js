@@ -479,32 +479,36 @@ window.handlePortalLogin = async function(event) {
 };
 window.initializeHeartbeatMonitor = function(studentNumber) {
     if (!studentNumber) return;
-    
-    const channelName = `live-sync-${studentNumber}`;
-    console.log(`📡 Opening real-time Supabase synchronization channel for student: ${studentNumber}`);
 
-    // 1. Initial Safety Check: Ensure the user actually has an active UI session context
+    const channelName = `live-sync-${studentNumber}`;
+
+    // 1. Ensure the user has an active UI session context before subscribing
     const activeSessionData = sessionStorage.getItem('neural_link_active_session');
     if (!activeSessionData) {
-        console.log("🛑 Active session payload missing. Skipping real-time synchronization link.");
         return;
     }
 
-    // 🎯 CRITICAL BUG FIX: If an active channel already exists for this subscription path, purge it first!
+    // 2. Purge any existing channel to prevent duplicate Realtime subscriptions
     if (window.activeStudentChannel) {
-        console.log(`♻️ Stale real-time client instance detected. Unsubscribing from existing pipeline...`);
         window.supabase.removeChannel(window.activeStudentChannel);
+        window.activeStudentChannel = null;
     }
 
-    // 2. Kill switch helper to clean up the channel if the user logs out or gets locked out
+    let studentChannel = null;
+
     const terminateRealtimeChannel = () => {
-        console.log(`🔌 Severing real-time channel link for: ${studentNumber}`);
-        window.supabase.removeChannel(studentChannel);
+        if (studentChannel) {
+            window.supabase.removeChannel(studentChannel);
+            studentChannel = null;
+        }
+        if (window.activeStudentChannel) {
+            window.activeStudentChannel = null;
+        }
     };
 
-    // 3. Create a single combined channel to listen for BOTH profile updates and session evictions
-    const studentChannel = window.supabase.channel(channelName)
-        // 🔄 STREAM A: Listen for changes to the Student's Registry Profile
+    // 3. Combined channel for registry updates (Stream A) and session evictions (Stream B)
+    studentChannel = window.supabase.channel(channelName)
+        // Stream A: Profile / subscription state changes
         .on(
             'postgres_changes',
             {
@@ -516,13 +520,10 @@ window.initializeHeartbeatMonitor = function(studentNumber) {
             (payload) => {
                 const updatedProfile = payload.new;
                 if (!updatedProfile) return;
-                
-                console.log("💓 Real-time profile state change detected:", updatedProfile.payment_status, updatedProfile);
 
                 const identityRack = document.querySelector('#terminal-identity-rack');
 
-                // 🟡 HANDLE 'PROCESSING' STATE DIRECTLY TO PREVENT UI OVERWRITE
-                if (updatedProfile.payment_status === "PROCESSING") {
+                if (updatedProfile.payment_status === 'PROCESSING') {
                     if (identityRack) {
                         identityRack.innerHTML = `
                             <span class="px-3 py-1 text-xs font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-full flex items-center gap-1.5">
@@ -531,27 +532,28 @@ window.initializeHeartbeatMonitor = function(studentNumber) {
                             </span>
                         `;
                     }
-                } else if (updatedProfile.payment_status === "PAID") {
-                    console.log("✅ [DEBUG] Stream A received PAID status:", updatedProfile);
-                } else if (updatedProfile.payment_status === "UNPAID") {
-                    console.warn("⚠️ [DEBUG] Stream A received UNPAID — reload & lockout paused for debugging:", {
-                        student_number: updatedProfile.student_number,
-                        payment_status: updatedProfile.payment_status,
-                        payment_expiry: updatedProfile.payment_expiry,
-                        full_payload: payload
-                    });
+                } else if (updatedProfile.payment_status === 'PAID') {
+                    const isNotExpired =
+                        !updatedProfile.payment_expiry ||
+                        new Date(updatedProfile.payment_expiry).getTime() > Date.now();
 
-                    // Disabled temporarily so console logs survive:
-                    // terminateRealtimeChannel();
-                    // if (typeof window.triggerLockoutOverlay === 'function') {
-                    //     window.triggerLockoutOverlay();
-                    // } else {
-                    //     window.location.reload();
-                    // }
+                    if (isNotExpired && typeof window.startExpiryCountdown === 'function') {
+                        window.startExpiryCountdown(updatedProfile);
+                    }
+                } else if (updatedProfile.payment_status === 'UNPAID') {
+                    terminateRealtimeChannel();
+
+                    if (typeof window.handleSessionExpired === 'function') {
+                        window.handleSessionExpired(studentNumber);
+                    } else if (typeof window.triggerLockoutOverlay === 'function') {
+                        window.triggerLockoutOverlay();
+                    } else {
+                        window.location.reload();
+                    }
                 }
             }
         )
-        // 🛑 STREAM B: Listen for Session Deletions (Multi-device concurrent conflict kick-out)
+        // Stream B: Session deletions (multi-device eviction)
         .on(
             'postgres_changes',
             {
@@ -560,28 +562,26 @@ window.initializeHeartbeatMonitor = function(studentNumber) {
                 table: 'portal_active_sessions_ledger',
                 filter: `student_number=eq.${studentNumber}`
             },
-            (payload) => {
-                console.warn("💥 [DEBUG] Stream B (session DELETE) fired — reload paused for debugging:", payload);
-                
+            () => {
+                terminateRealtimeChannel();
+                sessionStorage.removeItem('neural_link_active_session');
+                localStorage.removeItem('neural_link_session');
+
                 if (typeof window.showToast === 'function') {
-                    window.showToast("Session Terminated (DEBUG)", "Stream B detected a session DELETE. Check console.", "error");
+                    window.showToast(
+                        'Session Terminated',
+                        'Your session was ended because another device signed in.',
+                        'error'
+                    );
                 }
-                
-                // Disabled temporarily so console logs survive:
-                // terminateRealtimeChannel();
-                // sessionStorage.removeItem('neural_link_active_session');
-                // setTimeout(() => {
-                //     window.location.reload();
-                // }, 1500);
+
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1500);
             }
         )
-        .subscribe((status) => {
-            if (status === 'SUBSCRIBED') {
-                console.log(`🚀 Secure real-time pipeline established for node ${studentNumber}. Monitoring changes...`);
-            }
-        });
+        .subscribe();
 
-    // Attach the channel instance to the window space globally
     window.activeStudentChannel = studentChannel;
 };
 
