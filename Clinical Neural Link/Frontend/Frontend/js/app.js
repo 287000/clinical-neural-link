@@ -2603,20 +2603,21 @@ window.initiateLencoPayment = async function(e) {
     } catch (err) {
         console.error("❌ Lenco Payment Execution Failed:", err);
 
-        // Roll back local memory and backend database status to UNPAID
-        if (typeof window.updatePaymentBadgeUI === 'function') {
-            window.updatePaymentBadgeUI('UNPAID');
+                // Only update local UI if not already PAID; never overwrite DB state from the client
+        const currentStatus = String(window.currentUserSession?.payment_status || '').toUpperCase();
+        if (currentStatus !== 'PAID' && typeof window.updatePaymentBadgeUI === 'function') {
+            window.updatePaymentBadgeUI(currentStatus || 'UNPAID');
         }
 
-        await window.supabase
-            .from('authorized_students_registry')
-            .update({ payment_status: 'UNPAID' })
-            .eq('student_number', activeStudentNumber);
+        const errorMessage =
+            err && typeof err === 'object' && 'message' in err
+                ? String(err.message)
+                : 'Failed to initiate payment.';
 
         if (typeof window.showToast === 'function') {
-            window.showToast("PAYMENT ERROR", err.message || "Failed to initiate payment.", "error");
+            window.showToast("PAYMENT ERROR", errorMessage, "error");
         } else {
-            alert("PAYMENT ERROR: " + (err.message || "Failed to initiate payment."));
+            alert("PAYMENT ERROR: " + errorMessage);
         }
     } finally {
         if (payBtn) {
@@ -2628,6 +2629,7 @@ window.initiateLencoPayment = async function(e) {
         }
     }
 };
+
 
 // Optional alias in case any older button still calls initiateSparcoPayment
 window.initiateSparcoPayment = window.initiateLencoPayment;
