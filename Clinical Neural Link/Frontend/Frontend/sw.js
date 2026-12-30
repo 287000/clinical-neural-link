@@ -1,4 +1,4 @@
-const CACHE_NAME = 'neural-link-v1';
+const CACHE_NAME = 'neural-link-v2';
 
 // Assets to cache immediately on installation
 const STATIC_ASSETS = [
@@ -37,14 +37,23 @@ self.addEventListener('activate', (event) => {
     );
 });
 
-// 3. Fetch Event - Network first with cache fallback
+// 3. Fetch Event - Network first with cache fallback (same-origin GET only)
 self.addEventListener('fetch', (event) => {
-    // Skip non-GET requests or external API calls (e.g., Supabase/FastAPI)
-    if (event.request.method !== 'GET') return;
-    
+    const requestUrl = new URL(event.request.url);
+
+    // Skip non-GET requests and ALL external API/cross-origin traffic (Supabase, Lenco, etc.)
+    if (
+        event.request.method !== 'GET' ||
+        requestUrl.origin !== self.location.origin ||
+        requestUrl.hostname.includes('supabase.co')
+    ) {
+        return;
+    }
+
     event.respondWith(
-        fetch(event.request).catch(() => {
-            return caches.match(event.request);
+        fetch(event.request).catch(async () => {
+            const cachedResponse = await caches.match(event.request);
+            return cachedResponse || Response.error();
         })
     );
 });
