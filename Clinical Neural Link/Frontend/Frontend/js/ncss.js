@@ -517,7 +517,7 @@ window.initializeHeartbeatMonitor = function(studentNumber) {
                 const updatedProfile = payload.new;
                 if (!updatedProfile) return;
                 
-                console.log("💓 Real-time profile state change detected:", updatedProfile.payment_status);
+                console.log("💓 Real-time profile state change detected:", updatedProfile.payment_status, updatedProfile);
 
                 const identityRack = document.querySelector('#terminal-identity-rack');
 
@@ -531,16 +531,23 @@ window.initializeHeartbeatMonitor = function(studentNumber) {
                             </span>
                         `;
                     }
+                } else if (updatedProfile.payment_status === "PAID") {
+                    console.log("✅ [DEBUG] Stream A received PAID status:", updatedProfile);
                 } else if (updatedProfile.payment_status === "UNPAID") {
-                    console.warn("⚠️ Subscription timeline exhaustion caught by real-time stream!");
-                    
-                    terminateRealtimeChannel();
+                    console.warn("⚠️ [DEBUG] Stream A received UNPAID — reload & lockout paused for debugging:", {
+                        student_number: updatedProfile.student_number,
+                        payment_status: updatedProfile.payment_status,
+                        payment_expiry: updatedProfile.payment_expiry,
+                        full_payload: payload
+                    });
 
-                    if (typeof window.triggerLockoutOverlay === 'function') {
-                        window.triggerLockoutOverlay();
-                    } else {
-                        window.location.reload();
-                    }
+                    // Disabled temporarily so console logs survive:
+                    // terminateRealtimeChannel();
+                    // if (typeof window.triggerLockoutOverlay === 'function') {
+                    //     window.triggerLockoutOverlay();
+                    // } else {
+                    //     window.location.reload();
+                    // }
                 }
             }
         )
@@ -554,19 +561,18 @@ window.initializeHeartbeatMonitor = function(studentNumber) {
                 filter: `student_number=eq.${studentNumber}`
             },
             (payload) => {
-                console.warn("💥 Concurrent session conflict: This terminal instance has been overridden!");
+                console.warn("💥 [DEBUG] Stream B (session DELETE) fired — reload paused for debugging:", payload);
                 
-                terminateRealtimeChannel();
-
                 if (typeof window.showToast === 'function') {
-                    window.showToast("Session Terminated", "This account has logged in from another device. Terminating current instance.", "error");
+                    window.showToast("Session Terminated (DEBUG)", "Stream B detected a session DELETE. Check console.", "error");
                 }
                 
-                // Force-clear session and route back to entry security gate
-                sessionStorage.removeItem('neural_link_active_session');
-                setTimeout(() => {
-                    window.location.reload();
-                }, 1500);
+                // Disabled temporarily so console logs survive:
+                // terminateRealtimeChannel();
+                // sessionStorage.removeItem('neural_link_active_session');
+                // setTimeout(() => {
+                //     window.location.reload();
+                // }, 1500);
             }
         )
         .subscribe((status) => {
@@ -578,6 +584,7 @@ window.initializeHeartbeatMonitor = function(studentNumber) {
     // Attach the channel instance to the window space globally
     window.activeStudentChannel = studentChannel;
 };
+
 window.handleSessionConflictFlow = function(studentNumber) {
     return new Promise((resolve) => {
         // 1. Create the persistent wrapper overlay
