@@ -1462,10 +1462,13 @@ window.addEventListener('DOMContentLoaded', startSessionWatchdog);
 // Global timer reference to manage live expiry countdowns
 window.studentExpiryTimer = null;
 
+// Maximum safe 32-bit signed integer delay for setTimeout (~24.8 days)
+const MAX_TIMEOUT_MS = 2147483647;
+
 // Function to handle live session expiration
 window.handleSessionExpired = async function(studentNumber) {
     console.warn(`🔒 Session expired for student node: ${studentNumber}. Locking access...`);
-    
+
     // Aligned fallback to K35.00 to match live database setting
     const formattedFee = window.currentSystemFee || "35.00";
 
@@ -1505,18 +1508,19 @@ window.handleSessionExpired = async function(studentNumber) {
         window.openPaymentModal(true);
     }
 
-    // 4. Persist UNPAID status directly to Supabase DB
+    // 4. Persist UNPAID status to Supabase ONLY if payment_expiry is truly in the past
     try {
         await window.supabase
             .from('authorized_students_registry')
             .update({ payment_status: 'UNPAID' })
-            .eq('student_number', studentNumber);
+            .eq('student_number', studentNumber)
+            .lte('payment_expiry', new Date().toISOString());
     } catch (err) {
         console.error("⚠️ Failed to update DB on expiry:", err);
     }
 };
 
-// Helper function to calculate remaining time and start the timer
+// Helper function to calculate remaining time and start the timer safely
 window.startExpiryCountdown = function(studentData) {
     // Clear any previous scheduled countdown
     if (window.studentExpiryTimer) {
@@ -1529,6 +1533,11 @@ window.startExpiryCountdown = function(studentData) {
     }
 
     const expiryMs = new Date(studentData.payment_expiry).getTime();
+    if (!Number.isFinite(expiryMs)) {
+        console.warn("⚠️ Invalid payment_expiry value:", studentData.payment_expiry);
+        return;
+    }
+
     const nowMs = Date.now();
     const timeRemainingMs = expiryMs - nowMs;
 
@@ -1538,12 +1547,19 @@ window.startExpiryCountdown = function(studentData) {
         // Already expired! Trigger lock instantly
         window.handleSessionExpired(studentData.student_number);
     } else {
-        // Schedule auto-expiry right when time runs out
+        // Cap setTimeout to MAX_TIMEOUT_MS to prevent 32-bit overflow firing immediately
+        const delayMs = Math.min(timeRemainingMs, MAX_TIMEOUT_MS);
         window.studentExpiryTimer = setTimeout(() => {
-            window.handleSessionExpired(studentData.student_number);
-        }, timeRemainingMs);
+            if (Date.now() >= expiryMs) {
+                window.handleSessionExpired(studentData.student_number);
+            } else {
+                // Re-schedule the remaining chunk
+                window.startExpiryCountdown(studentData);
+            }
+        }, delayMs);
     }
 };
+
 window.subscribeToSystemSettingsChanges = function() {
     // 1. Prevent duplicate channel subscriptions and clean up active sockets
     if (window.systemSettingsChannel) {
